@@ -4,7 +4,7 @@
 
 This package **bash-scripts** aims to be convenient in these aspects:
 
-1. Installs a Node LTS at global level, but under user space, not requiring root privileges;
+1. Install `node` and `bun` global level, but under user space, not requiring root privileges;
 
 2. Allows specific tooling and utilities to be installed at directory level.
 
