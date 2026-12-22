@@ -57,3 +57,5 @@ Verify: run `VISION_HEAVY=1` from the root copy on rose@mars; observe exit code 
 
 - Decision (2026-12-22): T3.2 has a runtime to exercise — Run 4's T3.1 passed (podman rootless on mars); IF podman vanishes by execution time, THEN record the SKIP rather than papering over it.
 - Decision (2026-12-22): the frozen T9 joins the baseline per Run 4, where T9.1 and T9.2 were green (emacs present on mars).
+- INV-1 light re-pass recorded: as rose on mars from the root copy at 58f15b3, 24 pass / 0 fail / 8 skip (light); the heavy run's baseline record should carry this light re-pass alongside its own VISION_HEAVY=1 output
+- Context-path re-point: the harness moved to the repo root in story 1.1 (58f15b3) — read test-vision.sh at the repo root, not _bmad-output/test-vision.sh
