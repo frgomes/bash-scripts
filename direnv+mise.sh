@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-function direnv_install {
+function __mise_direnv_install {
   if command -v direnv > /dev/null 2>&1; then
     return 0
   else
@@ -14,10 +14,10 @@ function direnv_install {
     return 1
   fi
 }
-function direnv_hook {
+function __mise_direnv_hook {
   eval "$(direnv hook bash)"
 }
-function mise_install {
+function __mise_install {
   ## make sure mise is installed
   which mise > /dev/null 2>&1 || (curl https://mise.run | bash)
 
@@ -40,6 +40,18 @@ EOD
 ##-----------------------------------------------------------------------------------
   fi
 }
-direnv_install
-mise_install
-direnv_hook
+function __mise_create_user_global_locations {
+  # global location for NPM packages, but under the user space
+  [[ -d ~/.local/npm-global ]] || mkdir -p ~/.local/npm-global
+  [[ -f ~/.npmrc ]] || touch ~/.npmrc
+  [[ $(grep prefix ~/.npmrc) ]] || echo "prefix=${HOME}/.local/npm-global" >> ~/.npmrc
+}
+function __mise_install_user_global_applications {
+  mise use -g node@lts
+  export PATH="${PATH}:${HOME}/.local/share/mise/installs/node/global/bin"
+}
+__mise_direnv_install
+__mise_install
+__mise_create_user_global_locations
+__mise_install_user_global_applications
+__mise_direnv_hook
