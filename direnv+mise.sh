@@ -48,7 +48,8 @@ function __mise_create_user_global_locations {
 }
 function __mise_install_user_global_applications {
   mise use -g node@lts
-  export PATH="${PATH}:${HOME}/.local/share/mise/installs/node/global/bin"
+  mise use -g uv@latest
+  export PATH="${PATH}:${HOME}/.local/share/mise/installs/uv/latest/.mise-bins:${HOME}/.local/share/mise/installs/node/global/bin"
 }
 __mise_direnv_install
 __mise_install
