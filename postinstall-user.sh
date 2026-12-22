@@ -33,6 +33,9 @@ cat <<EOD
   user  = ${user}
   email = ${email}
 
+[core]
+  pager = cat
+
 [alias]
   pullall  = !"git pull origin -v && git pull upstream -v" 
   fetchall = !"git fetch origin -v && git fetch upstream -v" 
