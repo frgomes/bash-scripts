@@ -7,8 +7,8 @@
 #
 #   tester$ ./test-vision.sh
 #
-# The script self-locates the repo; pass a path as the first argument only to
-# check a different checkout.
+# The script self-locates the repo. Pass a path as the first argument to check
+# a different checkout; it is honoured only when that path holds a bashrc.
 #
 # The default run is LIGHT (no big downloads). Set VISION_HEAVY=1 to also run
 # the podman container smoke test, install_kubectl (aim 5) and
