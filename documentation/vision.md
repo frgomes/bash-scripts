@@ -2,7 +2,7 @@
 
 > Audience: Linux users in general, BSD users aspirational, particularly aiming to software developers.
 
-This package **bash-scripts** aims to be convenint in these aspects:
+This package **bash-scripts** aims to be convenient in these aspects:
 
 1. Installs a Node LTS at global level, but under user space, not requiring root privileges;
 
@@ -20,7 +20,7 @@ This package **bash-scripts** aims to be convenint in these aspects:
 
 8. Provides a global history which is shared across all your Bash sessions.
 
-9. Oppionionated installation of packages useful by Emacs.
+9. Opinionated installation of packages useful by Emacs.
 
 
 ## A bit of history
@@ -37,7 +37,7 @@ We are satisfied with results, which means that now we need to review, simplify 
 ## How it works
 
 1. `bashrc` calls `direnv+mise.sh`, which installs `direnv` and installs `mise` from sources, without requiring a package manager and without requiring root privileges. In particular, `mise` was designed to allow installing tooling and utilities at a directory level, attending one of the aims of our vision above.
-2. `direnv+mise.sh` installs Node LTS, attending one of the aims of our vision above.
+2. `direnv+mise.sh` installs `uv` and `node`, attending one of the aims of our vision above.
 3. Under folder **bin** you can find `bash_install_*` scripts which are intended to install tarballs and zip files under certain conventions. These funcation may or may not be retired in future.
 4. Under folder **bin** you can find several `install_*` scripts which probably will be modified so that they update `mise.toml` instead. The exact logic around this procedure needs to be discussed.
 5. Under folder **sbin** you can find several `install_*` scripts with require **root** privileges. 

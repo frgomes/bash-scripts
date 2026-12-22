@@ -2,46 +2,61 @@ This is a bunch of shell scripts containing useful functions aiming to deliver i
 
 > WARNING: This toolbox is under heavy development. Expect that things change.
 
-See documentation: [docs](docs)
 
+This package aims to be convenient in these aspects:
 
-## Quick demo
+1. Installs a Node LTS at global level, but under user space, not requiring root privileges;
 
-```bash
-source ~/workspace/bash-scripts/bin/bashrc  ## see installation procedure below
+2. Allows specific tooling and utilities to be installed at directory level.
 
-install_uv                                  ## installs uv for the first time into your ~/.local/bin
-uv python 3.14                              ## installs Python 3.14 managed by uv
+3. Does its best to free you from root privileges. Due to this reason, we prefer **podman**, instead of **docker**, for example. We keep dependency of **root** privileges at minimum.
 
-install_fnm                                 ## installs fnm for the first time into your ~/.local/bin
-fnm install 24                              ## installs Node 24 managed by fnm
+4. Does its best to free you from package managers provided by the operating system. The long term aim is to free you completely from package managers.
 
-mkdir myapp
-cd myapp
+5. Does its best to free you from **flatpak** and **snap**, resorting to **AppImage** or official tarballs, since **flatpak** and **snap** many times present integration issues.
 
-## create virtual environment
-uv venv --python 3.14 --seed --managed-python
+6. Installs official releases of several packages, such as Firefox and Thunderbird for example, without needing the package manager and without requiring root privileges.
 
-## install Node into virtual environment
-install_node 24.18.0
+7. Provides a vast number of functions which are useful by software developers, in particular.
 
-## activate virtual environment
-source .venv/bin/activate && postactivate
+8. Provides a global history which is shared across all your Bash sessions.
 
-## verify installed tools
-python3 --version             # 3.14
-node --version                # 24.18.0
-```
+9. Opinionated installation of packages useful by Emacs.
 
 
 ## Requirements
 
 * Debian or Ubuntu or openSUSE or Fedora or [maybe your preferred distribution?](docs/distros.md) ([contribute](docs/contribute.md)) 
-* Python3 version 3.4+ ([why?](docs/python-venv.md))
+* Python3 version 3.4+
 
-## For the impatient
 
-> WARNING: **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
+## Quick demo
+
+```bash
+source ~/workspace/bash-scripts/bashrc  ## see installation procedure below
+
+## Installed globally, provided by your operating system
+$ python3 --version
+Python 3.13.18
+
+## Installed globally, provided by your operating system
+$ which python3 && python3 --version
+/usr/bin/python3
+Python 3.13.18
+
+## Installed globally, but under users' space and without root privileges
+$ which uv && uv --version
+/home/rgomes/.local/share/mise/installs/uv/latest/.mise-bins/uv
+uv 0.14.0 (x86_64-unknown-linux-gnu)
+$ which node && node --version
+/home/rgomes/.local/share/mise/installs/node/global/bin/node
+v26.15.0
+```
+
+
+## Installation
+
+> WARNING ::: WARNING ::: WARNING ::: **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
 ```bash
 #!/usr/bin/env sh
@@ -52,18 +67,9 @@ echo 'source ${HOME}/workspace/bash-scripts/bashrc ## http://github.com/frgomes/
 
 Open a new terminal session and enjoy!
 
-## For the experienced and impatient
+
+## For the impatient
+
+> WARNING ::: WARNING ::: WARNING ::: **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
     curl -s https://raw.githubusercontent.com/frgomes/bash-scripts/master/unsafe/bashrc-up | bash
-
-
-## Design Concept
-
-Starting from a brand new laptop with only the base operating system installed, I would like to be able to quickly have my environment setup. Then I open a new terminal window and all remaining bits are automagically configured for me. I also would like to install complex software packages easily, employing just a single command. Then I'm ready to go. The entire thing should not take more than a few minutes.
-
-### Features in a nutshell
-
-* Useful shell scripts aiming daily mundane tasks, such as finding text on large codebases;
-* Shell scripts for installing Java, Node, Scala, Rust, among a bunch of other things;
-* All [commands always available](docs/design.md), no matter if you are using functions, sub-shells or whatever;
-* Flexibility of a separate history per session but also a [global history for all sessions](docs/history.md).
