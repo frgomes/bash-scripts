@@ -14,6 +14,7 @@ companions:
   - _bmad-output/vision-test-plan-2026-12-22.md
 after: []
 refined: true
+status: done
 risk: low
 ---
 
