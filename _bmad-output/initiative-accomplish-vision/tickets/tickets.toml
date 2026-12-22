@@ -1,0 +1,38 @@
+# A container's agreed children, in its tickets/ folder; tickets.py ignores unknown keys.
+# Table order is build order. `id` is permanent, never reused.
+# One kind of table per file: [[epic]] in an initiative.
+
+[[epic]]
+id = 1
+slug = "epic-measured-baseline"
+title = "Measured baseline"
+description = "A stranger clones the repo and the full acceptance suite — light and heavy — runs from the clone on a cold user, and the baseline record is closed."
+covers = ["CAP-1"]
+okrs = ["OKR-1"]
+
+[[epic]]
+id = 2
+slug = "epic-mise-migration"
+title = "mise.toml migration"
+description = "Every registry-covered tool installs from mise.toml under the user's home, and its legacy install script is gone."
+covers = ["CAP-2"]
+okrs = ["OKR-2"]
+after = [{ epic = 1, needs = "the versioned harness as the regression gate (SC-1)" }]
+
+[[epic]]
+id = 3
+slug = "epic-sanctioned-expedients"
+title = "Sanctioned expedients"
+description = "Registry-less tools install by their decided expedient — coursier, uv tool/bun delegation, or the aim-6 tarball path — with venv wiring gone."
+covers = ["CAP-3"]
+okrs = ["OKR-2"]
+after = [{ epic = 1, needs = "the versioned harness as the regression gate (SC-1)" }]
+
+[[epic]]
+id = 4
+slug = "epic-retirement-sweep"
+title = "Retirement sweep"
+description = "Dropped apps, the venv era, the dormant directories, and the duplicated dispatcher boilerplate are gone, and README agrees with shipped behavior."
+covers = ["CAP-4"]
+okrs = ["OKR-2"]
+after = [{ epic = 1, needs = "the versioned harness as the regression gate (SC-1)" }]

@@ -1,0 +1,84 @@
+---
+tracker_id: ""
+type: initiative
+title: "The nine aims, measured — and the old code modernized against the gate"
+parent: ""
+covers: []
+okrs: ["OKR-1", "OKR-2"]
+sources:
+  - _bmad-output/brief-vision/brief-vision.md
+  - _bmad-output/venv-pattern-inventory-2026-12-22.md
+  - _bmad-output/vision-test-plan-2026-12-22.md
+  - _bmad-output/test-vision.sh
+  - README.md
+companions: []
+after: []
+risk: medium
+---
+
+# The nine aims, measured — and the old code modernized against the gate
+
+## Description
+
+When this initiative completes, every one of README's nine aims is measured by a harness that ships in the repo, and the old code the vision condemned — dormant directories, the venv-wired `install_*` family, duplicated dispatcher boilerplate — is retired or modernized against that harness as its gate. It derives from the final brief (`brief-vision.md`, accepted by the maintainer 2026-12-22): workstream WS-A closes the measurement, WS-B executes the modernization mandate, and the venv-pattern inventory's decision ledger already fixes every affected file's fate.
+
+## Outcome
+
+A stranger who clones the repo gets a rootless, package-manager-free, user-space toolbox whose promises are receipts — and the maintainer's future agents and collaborators get shipped behavior and written aims that are the same document, with the harness naming any drift before a human notices.
+
+## OKRs
+
+| ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OKR-1 (brief SC-1) | Cold heavy run fully green from the versioned harness | Run 4 light: 23 pass / 0 fail / 8 skip; heavy never run | `VISION_HEAVY=1` zero FAILs on the cold user | — | — | `test-vision.sh` exit code = FAIL count; full output pasted into the baseline | epic-measured-baseline |
+| OKR-2 (brief SC-2) | Zero aims-vs-behavior drift across the nine aims | bun/"Node LTS" drift episode; aims mirrored twice (mirror deleted 2026-12-22) | every aim measured green or explicitly out of scope; no aims text contradicts shipped behavior | — | — | harness re-run per epic (INV-1) + README consistency checks | epic-mise-migration, epic-sanctioned-expedients, epic-retirement-sweep |
+
+## Capabilities
+
+| ID | Capability / Workstream | Owning Children | OKRs Moved |
+| --- | --- | --- | --- |
+| CAP-1 | Measured baseline — a stranger runs the full suite from a clone; the baseline record closes (brief WS-A, SC-1) | epic-measured-baseline | OKR-1 |
+| CAP-2 | `mise.toml` migration — every registry-covered tool installs from `mise.toml`; its legacy installer is gone (brief WS-B; inventory ledger 1) | epic-mise-migration | OKR-2 |
+| CAP-3 | Sanctioned expedients — registry-less tools install by their decided expedient: coursier, `uv tool`/`bun -g` delegation, or the aim-6 tarball path (inventory ledger 2 + fate table) | epic-sanctioned-expedients | OKR-2 |
+| CAP-4 | Retirement sweep — dropped apps, the venv era, dormant directories, and duplicated boilerplate are gone; README agrees (brief WS-B) | epic-retirement-sweep | OKR-2 |
+
+## Invariants
+
+- **INV-1 — Harness gate:** No epic shall close while `test-vision.sh`, run from its repo-root copy on the cold user, reports any FAIL.
+- **INV-2 — Aim drift:** IF shipped behavior contradicts README's nine aims, THEN the harness or the aims text shall change before the owning epic closes.
+- **INV-3 — No root, no distro:** Migrated and rewritten installers shall not invoke sudo or the distro package manager.
+
+## Done when
+
+- [OKR-1, INV-1] SC-1 measured: `VISION_HEAVY=1` zero FAILs from the root-versioned harness on the cold user; both manual checks and the tester's distro recorded; the baseline block in the test plan closed.
+- [CAP-2, INV-3] Every registry-covered tool (the 19 venv-pattern scripts plus gron, ansible, claude, copilot, headscale, minikube, node, uv) installs from `mise.toml` under `$HOME`; `install_kubectl` and its batch retired.
+- [CAP-3] The expedient fates executed: coursier for bfg/plantuml/scala_metals/avro-tools; delegation with verify tails for jupyter/rq/commitizen/superset; dbeaver on the aim-6 tarball path.
+- [CAP-4] kafka, pulsar, wabt, terraform_libvirt and `venv_tool` gone; dormant directories retired (`unsafe/` re-pointed or kept per its decision); dispatcher boilerplate extracted; `bash_install_*` fate executed.
+- [OKR-2, INV-2] Every one of the nine aims measured green by the harness or explicitly out of scope; no aims text contradicts shipped behavior.
+
+## Boundaries
+
+- Non-goal: new features beyond the nine aims.
+- Non-goal: CI for the harness — root-level versioning is CI-ready; adoption is a separate decision.
+- Non-goal: the deferred AGENTS.md managed-block adoption (parked; `_bmad-output/project-context-adoption-2026-12-22.md`).
+- Non-goal: master-branch push hygiene — the duplicate-message commits stay the maintainer's call.
+- Touch point: `README.md` — canonical home of the nine aims; consistency edits owned by epic-retirement-sweep.
+- Touch point: `_bmad-output/test-vision.sh` → root `test-vision.sh` — the move owned by epic-measured-baseline.
+
+## References
+
+- brief — _bmad-output/brief-vision/brief-vision.md, sections Scope and Success criteria
+- ledger — _bmad-output/venv-pattern-inventory-2026-12-22.md, sections Final tally and Decision ledger
+- plan — _bmad-output/vision-test-plan-2026-12-22.md, sections Decisions 1–7 and the baseline block
+- aims — README.md, lines 6–24 (the nine aims)
+- harness — _bmad-output/test-vision.sh (T0–T9, gate, `VISION_HEAVY`)
+
+## Notes
+
+- Decision (2026-12-22): four-epic split as presented; maintainer approved verbatim ("yes"). CAP-1..CAP-4 minted at slicing — the brief carries no PRD Epic Map; brief SC-1/SC-2 map verbatim to OKR-1/OKR-2.
+- Decision (2026-12-22): dbeaver sits in epic-sanctioned-expedients (kept, not dropped); rescue-or-let-go folds into epic-retirement-sweep's README-consistency work; ordering — epic-measured-baseline leads (freezes the gate and measures `install_kubectl` as-is before it retires), the kubectl pilot leads epic-mise-migration, epics 3–4 interleave once the gate holds.
+- Decision (2026-12-22): no arch spine offered — hobby stakes; the one shared decision (the `mise.toml` shape) rides in the pilot story.
+- Open question: aim 9 scope — does the package install Emacs, or assume the distro provides it and own only the opinionated `.emacs.d`? (test-plan decision 1). Owner: maintainer. Blocks T9's shape at epic-measured-baseline refinement; default freeze keeps T9 as-is.
+- Open question: `unsafe/bashrc-up` — survives as the quick-curl entry point, or gets re-pointed when `unsafe/` retires? Owner: maintainer. Blocks epic-retirement-sweep's dormant-dir story.
+- Open question: `bash_install_*` fate — retire or keep? Owner: maintainer. Blocks epic-retirement-sweep's boilerplate story.
+- Assumption: the ghc-family backend pick (ghc vs ghcup) is an implementation detail owned by epic-mise-migration's alias work; recorded here so nobody re-asks.
