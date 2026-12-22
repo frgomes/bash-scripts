@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+FALLBACK_VERSION="v1.39.0"
+LATEST_TAG="$(
+  curl -fsSL --max-time 10 "https://api.github.com/repos/kubernetes/minikube/releases/latest" 2>/dev/null \
+    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+    | head -n1 || true
+)"
+DEFAULT_VERSION="${LATEST_TAG:-${FALLBACK_VERSION}}"
+VERSION="${1:-${DEFAULT_VERSION}}"
+
+INSTALL_DIR="${MINIKUBE_INSTALL_DIR:-${HOME}/.local/share}"
+BIN_LINK_DIR="${HOME}/.local/bin"
+
+case "$(uname -m)" in
+  x86_64)  ARCH="amd64" ;;
+  aarch64) ARCH="arm64" ;;
+  *)       echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+ASSET="minikube-linux-${ARCH}"
+BASE_URL="https://github.com/kubernetes/minikube/releases/download/${VERSION}"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "${TMP_DIR}"' EXIT
+
+curl -fsSL "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
+curl -fsSL "${BASE_URL}/${ASSET}.sha256" -o "${TMP_DIR}/${ASSET}.sha256"
+
+EXPECTED_SHA="$(awk '{print $1}' "${TMP_DIR}/${ASSET}.sha256")"
+ACTUAL_SHA="$(sha256sum "${TMP_DIR}/${ASSET}" | awk '{print $1}')"
+if [[ "${EXPECTED_SHA}" != "${ACTUAL_SHA}" ]]; then
+  echo "Checksum mismatch for ${ASSET}" >&2
+  exit 1
+fi
+
+TARGET_DIR="${INSTALL_DIR}/minikube/${VERSION}"
+TARGET_BIN="${TARGET_DIR}/minikube"
+mkdir -p "${TARGET_DIR}" "${BIN_LINK_DIR}"
+install -m 0755 "${TMP_DIR}/${ASSET}" "${TARGET_BIN}"
+ln -sfn "${TARGET_BIN}" "${BIN_LINK_DIR}/minikube"
+
+echo "Installed minikube ${VERSION} at ${TARGET_BIN} and linked ${BIN_LINK_DIR}/minikube"
