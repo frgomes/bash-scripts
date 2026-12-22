@@ -1,1 +1,12 @@
 *~
+_bmad/
+_bmad-output/
+.agents/
+.claude/
+.goose/
+.hermes/
+.opencode/
+skills-lock.json
+.venv/
+
+AGENTS.md
