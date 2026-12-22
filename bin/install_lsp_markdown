@@ -1,10 +1,12 @@
 #!/bin/bash -eu
 
 function install_lsp_markdown {
-  local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
-  local dir=$(dirname ${self})  
-  ${dir}/install_node
-  npm install -g unified-language-server
+   #######################################################################
+  ## Requires function __mise_create_user_global_locations which creates
+  ## # file ~/.npmrc
+  ## prefix=${HOME}/.local/npm-global
+  ########################################################################
+  bun install -g unified-language-server @mermaid-js/mermaid-cli && hash -r && which mmdc && mmdc --version
 }
 
 function __install_lsp_markdown {
