@@ -20,7 +20,7 @@ risk: low
 
 ## Description
 
-The dropped apps (kafka, pulsar, wabt, terraform_libvirt) and the venv era itself (`venv_tool`) go; the seven dormant directories retire with the `unsafe/` quick-curl path re-pointed or kept per its decision; the duplicated dispatcher boilerplate across 61 `install_*` scripts collapses into one helper once the `bash_install_*` fate is decided; and README — the canonical home of the nine aims — agrees with all of it, including the rescue-or-let-go call on the deleted `vision.md` content.
+The dropped apps (kafka, pulsar, wabt, terraform_libvirt) and the venv era itself (`venv_tool`) go; the seven dormant directories retire, with the `unsafe/` quick-curl path re-pointed to the root `bashrc-up` per its decision; the duplicated dispatcher boilerplate across 61 `install_*` scripts collapses into one helper once the `bash_install_*` fate is decided; and README — the canonical home of the nine aims — agrees with all of it, including the rescue-or-let-go call on the deleted `vision.md` content.
 
 ## Outcome
 
@@ -42,7 +42,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 
 - kafka, pulsar, wabt, terraform_libvirt, and `venv_tool` are gone with zero dangling references (grep-verified, as `venv_tool` already was).
 - The six covered non-venv installers (`install_ansible`, `install_claude`, `install_copilot`, `install_headscale`, `install_minikube`, `install_uv`) leave `bin/`: uv retires as boot-chain-superseded; the other five migrate to `mise.toml` or retire, per-tool decision at refinement.
-- The dormant directories (`bashrc-extras/`, `bashrc-KDE/`, `bashrc-tricks/`, `unsafe/`, `user-install/`, `sysadmin-install/`, `scratchpad/`) are retired or kept by an explicit decision; the "For the impatient" quick-curl works either way.
+- The dormant directories (`bashrc-extras/`, `bashrc-KDE/`, `bashrc-tricks/`, `unsafe/`, `user-install/`, `sysadmin-install/`, `scratchpad/`) are retired or kept by an explicit decision; `unsafe/bashrc-up` moves to the repo root as `bashrc-up` and the README quick-curl re-points to it — the "For the impatient" one-liner keeps working from the new path.
 - The `bash_install_*` fate is executed, and the dispatcher boilerplate exists once, not 61 times.
 - README's nine aims and quick-start match shipped behavior; the rescue-or-let-go call on the deleted `vision.md` content (audience line, origin story, "How it works") is executed.
 - The harness re-passes light after every step (INV-1).
@@ -52,6 +52,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 - Non-goal: retiring the venv-pattern registry-covered scripts — owned by epic-mise-migration; the expedient rewrites — owned by epic-sanctioned-expedients. This epic owns the six covered non-venv installers (CAP-2 narrowed to the venv-pattern scope, 2026-12-22).
 - Non-goal: the AGENTS.md managed-block adoption (parked thread, outside the initiative).
 - Touch point: `README.md` — canonical aims home and the quick-curl snippet; owner: this epic.
+- Touch point: `unsafe/bashrc-up` → root `bashrc-up` — the onboarding ritual; move + README quick-curl re-point owned by this epic.
 - Touch point: `bin/bash_install_app|jar|sh|tar|zip` — the fate decision's subject; owner: this epic.
 
 ## References
@@ -67,5 +68,5 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 - Decision (2026-12-22): rescue-or-let-go folds into this epic's README-consistency work rather than becoming its own story.
 - Decision (2026-12-22): pinned last — `after` epics 1–3 (maintainer) — so the dispatcher extraction never touches a script already retired or rewritten.
 - Decision (2026-12-22): absorbs the six covered non-venv installers from the narrowed CAP-2 scope (maintainer): uv retires as boot-chain-superseded; ansible, claude, copilot, headscale, and minikube migrate to `mise.toml` or retire.
-- Open question: `unsafe/bashrc-up` — survives as the quick-curl entry point, or gets re-pointed when `unsafe/` retires? Owner: maintainer. Blocks the dormant-dir story.
+- Decision (2026-12-22): option A (maintainer) — `unsafe/bashrc-up` moves to the repo root as `bashrc-up`, the README quick-curl re-points, and `unsafe/` retires entirely. The file is the onboarding promise (Run 4's receipt); root placement matches test-vision.sh's direction. The README's inlined paste block stays as the ritual's second home — the README-consistency work keeps the copies in sync.
 - Open question: `bash_install_*` fate — retire or keep? Owner: maintainer. Blocks the boilerplate story; the helpers' venv-defaulted `bin` lines are concrete input to it.
