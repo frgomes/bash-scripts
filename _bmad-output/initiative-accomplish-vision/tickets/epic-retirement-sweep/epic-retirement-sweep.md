@@ -11,7 +11,7 @@ sources:
   - _bmad-output/brief-vision/brief-vision.md
   - README.md
 companions: []
-after: ["epic-measured-baseline"]
+after: ["epic-measured-baseline", "epic-mise-migration", "epic-sanctioned-expedients"]
 refined: false
 risk: low
 ---
@@ -41,6 +41,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 ## Done when
 
 - kafka, pulsar, wabt, terraform_libvirt, and `venv_tool` are gone with zero dangling references (grep-verified, as `venv_tool` already was).
+- The six covered non-venv installers (`install_ansible`, `install_claude`, `install_copilot`, `install_headscale`, `install_minikube`, `install_uv`) leave `bin/`: uv retires as boot-chain-superseded; the other five migrate to `mise.toml` or retire, per-tool decision at refinement.
 - The dormant directories (`bashrc-extras/`, `bashrc-KDE/`, `bashrc-tricks/`, `unsafe/`, `user-install/`, `sysadmin-install/`, `scratchpad/`) are retired or kept by an explicit decision; the "For the impatient" quick-curl works either way.
 - The `bash_install_*` fate is executed, and the dispatcher boilerplate exists once, not 61 times.
 - README's nine aims and quick-start match shipped behavior; the rescue-or-let-go call on the deleted `vision.md` content (audience line, origin story, "How it works") is executed.
@@ -48,7 +49,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 
 ## Boundaries
 
-- Non-goal: retiring registry-covered or expedient scripts — owned by epic-mise-migration and epic-sanctioned-expedients.
+- Non-goal: retiring the venv-pattern registry-covered scripts — owned by epic-mise-migration; the expedient rewrites — owned by epic-sanctioned-expedients. This epic owns the six covered non-venv installers (CAP-2 narrowed to the venv-pattern scope, 2026-12-22).
 - Non-goal: the AGENTS.md managed-block adoption (parked thread, outside the initiative).
 - Touch point: `README.md` — canonical aims home and the quick-curl snippet; owner: this epic.
 - Touch point: `bin/bash_install_app|jar|sh|tar|zip` — the fate decision's subject; owner: this epic.
@@ -64,5 +65,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 
 - Decision (2026-12-22): drop-or-keep for the last five files — drop kafka, pulsar, wabt, terraform_libvirt; keep dbeaver (epic-sanctioned-expedients); `venv_tool` retires with zero references verified (proposal accepted).
 - Decision (2026-12-22): rescue-or-let-go folds into this epic's README-consistency work rather than becoming its own story.
+- Decision (2026-12-22): pinned last — `after` epics 1–3 (maintainer) — so the dispatcher extraction never touches a script already retired or rewritten.
+- Decision (2026-12-22): absorbs the six covered non-venv installers from the narrowed CAP-2 scope (maintainer): uv retires as boot-chain-superseded; ansible, claude, copilot, headscale, and minikube migrate to `mise.toml` or retire.
 - Open question: `unsafe/bashrc-up` — survives as the quick-curl entry point, or gets re-pointed when `unsafe/` retires? Owner: maintainer. Blocks the dormant-dir story.
 - Open question: `bash_install_*` fate — retire or keep? Owner: maintainer. Blocks the boilerplate story; the helpers' venv-defaulted `bin` lines are concrete input to it.

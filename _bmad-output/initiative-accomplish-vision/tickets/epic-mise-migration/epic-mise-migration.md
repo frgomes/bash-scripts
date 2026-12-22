@@ -1,7 +1,7 @@
 ---
 tracker_id: ""
 type: epic
-title: "mise.toml migration — registry-covered tools install from mise.toml"
+title: "mise.toml migration — venv-pattern registry-covered tools install from mise.toml"
 parent: "initiative-accomplish-vision"
 covers: ["CAP-2"]
 okrs: ["OKR-2"]
@@ -20,7 +20,7 @@ risk: medium
 
 ## Description
 
-Every registry-covered tool installs from `mise.toml` under the user's home, and its legacy `install_*` script is gone. The kubectl pilot goes first: it proves the riskiest path, decides the `mise.toml` shape once, and re-points harness check T5.3 at the mise-installed kubectl. The plain batch and the alias batch (azure-cli, databricks-cli, haskell→ghc, android-sdk) follow the pattern the pilot fixes.
+The venv-pattern registry-covered tools — the 19 bucket-① scripts plus gron, 20 tools — install from `mise.toml` under the user's home, and their legacy `install_*` scripts are gone. The kubectl pilot goes first: it proves the riskiest path, decides the `mise.toml` shape once, and re-points harness check T5.3 at the mise-installed kubectl. The plain batch and the alias batch (azure-cli, databricks-cli, haskell→ghc, android-sdk) follow the pattern the pilot fixes.
 
 ## Outcome
 
@@ -41,14 +41,14 @@ A stranger's cold boot delivers kubectl, helm, terraform, java and the rest from
 ## Done when
 
 - The kubectl pilot: `mise.toml` carries kubectl (`aqua:kubernetes/kubernetes/kubectl`), `install_kubectl` is retired, T5.3 checks the mise-installed kubectl, and the harness re-passes.
-- The plain batch: the remaining registry-covered tools (including ansible, claude, copilot, headscale, minikube, and the boot-superseded `install_node`/`install_uv`) install from `mise.toml`; their scripts are retired.
+- The plain batch: the remaining 14 venv-pattern registry-covered scripts (the 19 minus the pilot's kubectl and the alias batch's four — `install_node` among them, which the boot chain already installs too), plus gron extracted from `install_data_tools`, install from `mise.toml`; their scripts are retired.
 - The alias batch: azure-cli, databricks-cli, haskell (→ the ghc-family backend the decision names), and android-sdk migrate with their registry-name mappings recorded.
 - The harness re-passes light and heavy after every batch (INV-1).
 
 ## Boundaries
 
 - Non-goal: registry-less tools — owned by epic-sanctioned-expedients.
-- Non-goal: retiring the `install_*` scripts that are not registry-covered.
+- Non-goal: the six covered non-venv installers (`install_ansible`, `install_claude`, `install_copilot`, `install_headscale`, `install_minikube`, `install_uv`) — owned by epic-retirement-sweep under the narrowed CAP-2 scope.
 - Touch point: `test-vision.sh` T5.3 — re-pointed by the pilot story; owner: this epic.
 - Touch point: `mise.toml` — the shape is decided once, in the pilot story; all batches copy it.
 
@@ -61,5 +61,5 @@ A stranger's cold boot delivers kubectl, helm, terraform, java and the rest from
 ## Notes
 
 - Decision (2026-12-22): the pilot leads this epic; the `mise.toml` shape is decided in the pilot story and the batches copy it — one shared decision, no arch spine (hobby stakes).
-- Decision (2026-12-22): `install_node`/`install_uv` retire as boot-chain-superseded regardless of any registry question (brief, Scope WS-B).
+- Decision (2026-12-22): CAP-2 narrowed to the venv-pattern scope — 20 tools (maintainer). `install_node` stays in this epic: it is one of the 19 (inventory, Bucket 1 exact matches; the boot chain already installs it — a double reason). `install_uv` — registry-covered but not venv-pattern — retires in epic-retirement-sweep instead (maintainer).
 - Assumption: the ghc-vs-ghcup backend pick is an implementation detail of the alias work; owner decides at refinement.

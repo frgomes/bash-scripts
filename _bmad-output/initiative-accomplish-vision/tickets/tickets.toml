@@ -14,7 +14,7 @@ okrs = ["OKR-1"]
 id = 2
 slug = "epic-mise-migration"
 title = "mise.toml migration"
-description = "Every registry-covered tool installs from mise.toml under the user's home, and its legacy install script is gone."
+description = "The 19 venv-pattern registry-covered scripts plus gron install from mise.toml under the user's home, and their legacy install scripts are gone."
 covers = ["CAP-2"]
 okrs = ["OKR-2"]
 after = [{ epic = 1, needs = "the versioned harness as the regression gate (SC-1)" }]
@@ -26,7 +26,10 @@ title = "Sanctioned expedients"
 description = "Registry-less tools install by their decided expedient — coursier, uv tool/bun delegation, or the aim-6 tarball path — with venv wiring gone."
 covers = ["CAP-3"]
 okrs = ["OKR-2"]
-after = [{ epic = 1, needs = "the versioned harness as the regression gate (SC-1)" }]
+after = [
+  { epic = 1, needs = "the versioned harness as the regression gate (SC-1)" },
+  { epic = 2, needs = "gron extracted from install_data_tools; the file retires once avro-tools and rq leave too" },
+]
 
 [[epic]]
 id = 4
@@ -35,4 +38,8 @@ title = "Retirement sweep"
 description = "Dropped apps, the venv era, the dormant directories, and the duplicated dispatcher boilerplate are gone, and README agrees with shipped behavior."
 covers = ["CAP-4"]
 okrs = ["OKR-2"]
-after = [{ epic = 1, needs = "the versioned harness as the regression gate (SC-1)" }]
+after = [
+  { epic = 1, needs = "the versioned harness as the regression gate (SC-1)" },
+  { epic = 2, needs = "registry-covered scripts retired before the boilerplate sweep" },
+  { epic = 3, needs = "expedient rewrites done before the boilerplate sweep" },
+]

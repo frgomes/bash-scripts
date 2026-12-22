@@ -11,7 +11,7 @@ sources:
   - _bmad-output/brief-vision/brief-vision.md
   - bin/install_lsp_markdown
 companions: []
-after: ["epic-measured-baseline"]
+after: ["epic-measured-baseline", "epic-mise-migration"]
 refined: false
 risk: medium
 ---
@@ -43,6 +43,7 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 - bfg, plantuml, scala_metals, and avro-tools install via coursier; their scripts carry no venv, apt, or arch-mapping code.
 - jupyter and rq install via `uv tool`; commitizen and superset via `bun install -g` — each with the verify tail (`hash -r`, resolution check, version print) per the `install_lsp_markdown` exemplar.
 - dbeaver installs on the aim-6 convention: official tarball under `TOOLS_HOME`, `~/bin` symlink, `.desktop` file, no root, no package manager.
+- `bin/install_data_tools` is gone: this epic executes its last two fates (avro-tools → coursier, rq → `uv tool`) and removes the file entirely — gron already left in epic-mise-migration.
 - The harness re-passes light after every batch (INV-1).
 
 ## Boundaries
@@ -63,3 +64,4 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 - Decision (2026-12-22): dbeaver sits here, not in the sweep — it is kept on the aim-6 tarball path, not dropped (proposal accepted).
 - Decision (2026-12-22): `install_data_tools` breaks into three fates — gron → `mise.toml` (epic-mise-migration), avro-tools → coursier, rq → `uv tool` (this epic).
 - Waits on `bash_install_*` fate (epic-retirement-sweep) because `install_dbeaver` calls `bash_install_tar` (bin/install_dbeaver:39) — the aim-6 rewrite keeps or replaces that call per the decision.
+- Decision (2026-12-22): `install_data_tools` retires entirely (maintainer); this epic is ordered `after` epic-mise-migration so the file's removal happens once, after gron's extraction — the dependencies-rule edge for the shared file, and this epic owns the removal.
