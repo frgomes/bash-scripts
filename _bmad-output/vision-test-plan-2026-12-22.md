@@ -1,6 +1,6 @@
 # Vision test plan — the external-user integration test (2026-12-22)
 
-**Author:** Mary (bmad-agent-analyst) · **Verdict instrument for:** the nine aims in `documentation/vision.md` / README.md aims 1–9 · **Companion script:** [`test-vision.sh`](./test-vision.sh) (same folder).
+**Author:** Mary (bmad-agent-analyst) · **Verdict instrument for:** the nine aims in README.md (formerly `documentation/vision.md`, removed 2026-12-22) · **Companion script:** [`test-vision.sh`](../test-vision.sh) (repo root, versioned with the clone since 2026-12-22).
 
 **Method (the maintainer's framing, adopted as the test's contract):** the package is exercised as an *external user* who sources `bashrc` into a private environment. The maintainer's own machine is excluded from the evidence — it is provisioned, warm, and cannot falsify a first-run promise. A separate test user (to be created) provides the isolated shell and environment.
 
@@ -32,8 +32,8 @@ Recorded by hand into the baseline (below), because the point is the *experience
 Run from the tester's interactive shell after the boot chain has sourced:
 
 ```bash
-bash ~/workspace/bash-scripts/_bmad-output/test-vision.sh ~/workspace/bash-scripts          # light
-VISION_HEAVY=1 bash ~/workspace/bash-scripts/_bmad-output/test-vision.sh ~/workspace/bash-scripts   # full
+~/workspace/bash-scripts/test-vision.sh                                        # light (self-locating; no argument needed)
+VISION_HEAVY=1 ~/workspace/bash-scripts/test-vision.sh                          # full
 ```
 
 Light run = no big downloads (skips T3.2, T5.3–T5.4, T6). Heavy run adds the podman container smoke test, `install_kubectl`, and the Firefox/Thunderbird installs. Exit code = number of FAILs; paste the full output into the baseline.
