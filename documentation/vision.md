@@ -1,6 +1,6 @@
-# Vision
+## Vision
 
-> Audience: Linux and BSD users in general, particularly aiming to software developers.
+> Audience: Linux users in general, BSD users aspirational, particularly aiming to software developers.
 
 This package **bash-scripts** aims to be convenint in these aspects:
 
@@ -21,3 +21,23 @@ This package **bash-scripts** aims to be convenint in these aspects:
 8. Provides a global history which is shared across all your Bash sessions.
 
 9. Oppionionated installation of packages useful by Emacs.
+
+
+## A bit of history
+
+This package was born for the need of making virtual environments more convenient. The natural choice was employing Python virtualenv, then Python venv, and variations around that.
+
+After long tests and daily use, it became clear that this approach was limited in many ways. A more modern and more flexible solution was needed.
+
+We then simplified substantially `bashrc` and we refactored it, so that `bashrc` now calls `direnv+mise.sh` which is responsible for employing `direnv` alongside `mise` in order to provide functionality similar to virtual environments. 
+
+We are satisfied with results, which means that now we need to review, simplify and modernize the old code. In several circumstance we can simply remove the old code, since `mise` replaces the old installation scripts with advantage.
+
+
+## How it works
+
+1. `bashrc` calls `direnv+mise.sh`, which installs `direnv` and installs `mise` from sources, without requiring a package manager and without requiring root privileges. In particular, `mise` was designed to allow installing tooling and utilities at a directory level, attending one of the aims of our vision above.
+2. `direnv+mise.sh` installs Node LTS, attending one of the aims of our vision above.
+3. Under folder **bin** you can find `bash_install_*` scripts which are intended to install tarballs and zip files under certain conventions. These funcation may or may not be retired in future.
+4. Under folder **bin** you can find several `install_*` scripts which probably will be modified so that they update `mise.toml` instead. The exact logic around this procedure needs to be discussed.
+5. Under folder **sbin** you can find several `install_*` scripts with require **root** privileges. 
