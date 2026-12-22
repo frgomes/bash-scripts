@@ -35,7 +35,7 @@ function install_kubectl {
   local folder=${name}-${version}
   local subfolder=.
   local symlinks=${name}
-  local bin="${VIRTUAL_ENV:-.venv}/bin"
+  local bin="${HOME}/bin"
 
   "${dir}"/bash_install_app "${url}" "${file}" "${folder}" "(${symlinks})" "${bin}" "${subfolder}"
 
@@ -87,7 +87,7 @@ function install_kubectl_stash {
   local folder=${name}-${version}
   local subfolder=.
   local symlinks=${name}-${osarch}-${hwarch}
-  local bin="${VIRTUAL_ENV:-.venv}/bin"
+  local bin="${HOME}/bin"
 
   "${dir}"/bash_install_tar "${url}" "${file}" "${folder}" "(${symlinks})" "${bin}" "${subfolder}"
 
