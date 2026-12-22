@@ -20,6 +20,7 @@ function __bash_install_app_worker() {
   [[ $# -gt 0 ]] && local bin="$1" && shift
   [[ $# -gt 0 ]] && local subfolder="$1" && shift
   local bin="${bin:-${VIRTUAL_ENV:-.venv}/bin}"
+  [[ -d "${bin}" ]] || mkdir -p "${bin}"
 
   local tools="${TOOLS_HOME:=$HOME/tools}"
   local Software="${SOFTWARE:=/mnt/omv/Software}"
