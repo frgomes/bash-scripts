@@ -51,7 +51,7 @@ A stranger who clones the repo gets a rootless, package-manager-free, user-space
 ## Done when
 
 - [OKR-1, INV-1] SC-1 measured: `VISION_HEAVY=1` zero FAILs from the root-versioned harness on the cold user; both manual checks and the tester's distro recorded; the baseline block in the test plan closed.
-- [CAP-2, INV-3] Every registry-covered tool (the 19 venv-pattern scripts plus gron, ansible, claude, copilot, headscale, minikube, node, uv) installs from `mise.toml` under `$HOME`; `install_kubectl` and its batch retired.
+- [CAP-2, INV-3] Every registry-covered tool installs from `mise.toml` under `$HOME` — the 25 covered `install_*` scripts (19 venv-pattern, of which 4 are registry-alias renames: azure_cli, databricks_cli, haskell, android_sdk_tools; plus ansible, claude, copilot, headscale, minikube, uv) and gron inside `install_data_tools`: 26 tools. `install_kubectl` and its batch retire.
 - [CAP-3] The expedient fates executed: coursier for bfg/plantuml/scala_metals/avro-tools; delegation with verify tails for jupyter/rq/commitizen/superset; dbeaver on the aim-6 tarball path.
 - [CAP-4] kafka, pulsar, wabt, terraform_libvirt and `venv_tool` gone; dormant directories retired (`unsafe/` re-pointed or kept per its decision); dispatcher boilerplate extracted; `bash_install_*` fate executed.
 - [OKR-2, INV-2] Every one of the nine aims measured green by the harness or explicitly out of scope; no aims text contradicts shipped behavior.
@@ -64,6 +64,7 @@ A stranger who clones the repo gets a rootless, package-manager-free, user-space
 - Non-goal: master-branch push hygiene — the duplicate-message commits stay the maintainer's call.
 - Touch point: `README.md` — canonical home of the nine aims; consistency edits owned by epic-retirement-sweep.
 - Touch point: `_bmad-output/test-vision.sh` → root `test-vision.sh` — the move owned by epic-measured-baseline.
+- Touch point: `bin/install_lsp_markdown` — delegation + verify-tail exemplar; read-only reference; owner: epic-sanctioned-expedients.
 
 ## References
 

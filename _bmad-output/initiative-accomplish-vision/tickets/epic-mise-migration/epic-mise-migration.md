@@ -55,11 +55,11 @@ A stranger's cold boot delivers kubectl, helm, terraform, java and the rest from
 ## References
 
 - parent — _bmad-output/initiative-accomplish-vision/initiative-accomplish-vision.md, sections Capabilities (CAP-2) and Invariants
-- ledger — _bmad-output/venv-pattern-inventory-2026-12-22.md, sections Bucket ① and Decision ledger 1
+- ledger — _bmad-output/venv-pattern-inventory-2026-12-22.md, sections Bucket 1 and Decision ledger 1
 - brief — _bmad-output/brief-vision/brief-vision.md, section Scope (WS-B, pilot decision)
 
 ## Notes
 
 - Decision (2026-12-22): the pilot leads this epic; the `mise.toml` shape is decided in the pilot story and the batches copy it — one shared decision, no arch spine (hobby stakes).
-- Decision (2026-12-22): `install_node`/`install_uv` retire as boot-chain-superseded regardless of any registry question (inventory, final tally).
+- Decision (2026-12-22): `install_node`/`install_uv` retire as boot-chain-superseded regardless of any registry question (brief, Scope WS-B).
 - Assumption: the ghc-vs-ghcup backend pick is an implementation detail of the alias work; owner decides at refinement.

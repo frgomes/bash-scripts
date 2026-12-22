@@ -54,7 +54,7 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 ## References
 
 - parent — _bmad-output/initiative-accomplish-vision/initiative-accomplish-vision.md, sections Capabilities (CAP-3) and Invariants
-- ledger — _bmad-output/venv-pattern-inventory-2026-12-22.md, sections Bucket ② and Decision ledger 2
+- ledger — _bmad-output/venv-pattern-inventory-2026-12-22.md, sections Bucket 2 and Decision ledger 2
 - exemplar — bin/install_lsp_markdown (delegation + verify tail + documented boot-chain dependency)
 
 ## Notes
@@ -62,3 +62,4 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 - Decision (2026-12-22): expedients sanctioned — coursier for the JVM four, `uv tool`/`bun -g` delegation for the scriptable four (inventory ledger 2, maintainer "yes").
 - Decision (2026-12-22): dbeaver sits here, not in the sweep — it is kept on the aim-6 tarball path, not dropped (proposal accepted).
 - Decision (2026-12-22): `install_data_tools` breaks into three fates — gron → `mise.toml` (epic-mise-migration), avro-tools → coursier, rq → `uv tool` (this epic).
+- Waits on `bash_install_*` fate (epic-retirement-sweep) because `install_dbeaver` calls `bash_install_tar` (bin/install_dbeaver:39) — the aim-6 rewrite keeps or replaces that call per the decision.
