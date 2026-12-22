@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# test-vision.sh — acceptance checks for the nine aims in documentation/vision.md.
+# test-vision.sh — acceptance checks for the nine aims in README.md.
 #
 # Run as the isolated test user, from an INTERACTIVE shell that has already
-# sourced the package's bashrc (the boot chain must have run):
+# sourced the package's bashrc (the boot chain must have run), from the repo
+# root of a clone:
 #
-#   tester$ bash ~/workspace/bash-scripts/_bmad-output/test-vision.sh \
-#             ~/workspace/bash-scripts
+#   tester$ ./test-vision.sh
+#
+# The script self-locates the repo; pass a path as the first argument only to
+# check a different checkout.
 #
 # The default run is LIGHT (no big downloads). Set VISION_HEAVY=1 to also run
 # the podman container smoke test, install_kubectl (aim 5) and
