@@ -11,16 +11,19 @@ function install_firefox_binaries {
   local lang=$(echo $LANG | cut -d. -f1 | sed "s/_/-/")
   local hwarch=$(uname -m | tr '[:upper:]' '[:lower:]')
   local osarch=$(uname -s | tr '[:upper:]' '[:lower:]')
-  local version=132.0
+  local version=159.0.1
 
-  if [ ! -e "${DOWNLOADS:=${HOME}/Downloads}"/${name}-${version}.tar.bz2 ] ;then
+  local url=https://download-installer.cdn.mozilla.net/pub/firefox/releases/161.0.1/linux-x86_64/en-US/firefox-161.0.1.tar.xz
+  local file="${DOWNLOADS:=${HOME}/Downloads}"/firefox-161.0.1.tar.xz
+
+  if [ ! -e "${file}" ] ;then
     command -v curl >/dev/null 2>&1 || apt+ install curl
-    curl https://ftp.mozilla.org/pub/${name}/releases/${version}/${osarch}-${hwarch}/${lang}/${name}-${version}.tar.bz2 -o "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.tar.bz2
+    curl "${url}" -o "${file}"
   fi
 
   local tools="${TOOLS_HOME:=$HOME/tools}"
   [[ ! -d "${tools}" ]] && mkdir -p "${tools}"
-  [[ ! -d "${tools}/${folder}" ]] && tar -C "${tools}" -xpf "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.tar.bz2
+  [[ ! -d "${tools}/${folder}" ]] && tar -C "${tools}" -xpJf "${file}"
   [[ ! -d ~/bin ]] && mkdir -p ~/bin
   [[ ! -L ~/bin/"${name}" ]] && ln -s "${tools}/${name}/${name}" ~/bin/"${name}"
   echo ~/bin/${name}
