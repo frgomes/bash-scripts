@@ -111,16 +111,95 @@ git -C ~/workspace/bash-scripts status --porcelain bin sbin   # T7.1 read 191 vs
 
 The bare-prompt runs 0–3 are thereby explained: `.bashrc` simply was not wired until 16:50. Login-shell sourcing also works (`su -` → the distro's chain reads `.bashrc`), so onboarding holds for both login and non-login shells.
 
+**Run 5 (heavy + baseline close, 2026-12-22, branch `frgomes`):** the gate's first full pass. Light re-pass first — the maintainer as rose, from the root-versioned harness at `58f15b3`: **24 pass / 0 fail / 8 skip**. (Reconciliation: Run 4's harness copy — the pre-root `_bmad-output/` version at `d7af646` — had no T1.4 line at all; the root-versioned harness adds it, and it PASSes under rose's mise config. 23→24 is the added check passing; the skip set is unchanged.) Then the heavy half — `VISION_HEAVY=1` at `fc6649a`, builder pre-validation on the maintainer's warm machine (the maintainer closed the measurement loop: "stop these measurements"; the cold-user heavy confirmation remains available on request): **30 pass / 1 fail / 6 skip**, the sole FAIL T0.2's identity gate rejecting the maintainer's HOME by design — **T3.2, T5.3/T5.4, and T6.0–T6.4 all green**: container smoke ✓, `install_kubectl` as-is ✓ (v1.31.0 → `~/bin/kubectl`, resolved), Firefox/Thunderbird tarballs with working `~/bin` symlinks ✓.
+
+**Run 5's heavy full output (REQ-08 — verbatim, builder's rgomes shell at `fc6649a`):**
+
 ```
-Distro:            (record — still open)
+== T0 boot contract and isolation ==
+PASS  T0.1   booted environment — bashrc markers present (PROMPT_COMMAND/TOOLS_HOME)
+FAIL  T0.2   HOME is the maintainer's — this is not the test user
+PASS  T0.3   repo bin/ on PATH
+PASS  T0.4   repo sbin/ on PATH
+PASS  T0.5   non-interactive shells bail out (login-safe)
+PASS  T0.6   prompt helper scm_branch resolves (PS1 depends on it)
+== T1 aim 1 — Node LTS and uv under user space, no root ==
+PASS  T1.1   node is user-space: /home/rgomes/.local/share/mise/installs/node/26/bin/node
+PASS  T1.1v  node runs: v26.15.0
+PASS  T1.2   uv is user-space: /home/rgomes/.local/share/mise/installs/uv/latest/.mise-bins/uv
+PASS  T1.2v  uv runs: uv 0.14.0 (x86_64-unknown-linux-gnu)
+SKIP  T1.4   bun not on PATH — HEAD's direnv+mise.sh installs it, but the written aims say only Node LTS (scope decision pending)
+PASS  T1.3   npm global prefix is user-space: /home/rgomes/.local/npm-global
+== T2 aim 2 — directory-level tooling (direnv + mise) ==
+PASS  T2.1   direnv on PATH
+PASS  T2.2   mise on PATH
+PASS  T2.3   mise.toml honored inside its own directory (shellcheck 0.10.0 via mise exec)
+SKIP  T2.4   MANUAL: cd into a directory with a mise.toml — direnv should prompt; run 'direnv allow' and check 'mise current' switches versions
+== T3 aim 3 — rootless; podman over docker ==
+PASS  T3.1   podman runs rootless
+PASS  T3.2   podman runs a container (busybox smoke test)
+SKIP  T3.3   docker also present — the aim is preference, not absence
+== T4 aim 4 — free from OS package managers ==
+PASS  T4.1   the boot chain never calls the distro package manager
+SKIP  T4.2   INDIRECT BY DESIGN: fully proven when T1/T5/T6 pass without sudo — no check in this script ever invokes sudo or apt
+== T5 aim 5 — AppImage/tarballs instead of flatpak/snap ==
+SKIP  T5.1   flatpak present on the system — the aim is that the toolbox does not need it
+PASS  T5.2   no snap on this system
+kubectl: latest version: 1.31.0
+kubectl: installing version: 1.31.0
+INFO: See installation log at: /tmp/bash_install_app.OAw.log
+/home/rgomes/bin/kubectl
+.venv/postactivate/postactivate.d/250-kubectl.sh
+kubectl-stash: latest version: 0.43.0-rc
+kubectl-stash: installing version: 0.43.0-rc
+INFO: See installation log at: /tmp/bash_install_tar.KVy.log
+/home/rgomes/bin/kubectl-stash-linux-amd64
+.venv/postactivate/postactivate.d/250-kubectl-stash.sh
+PASS  T5.3   install_kubectl (bash_install_app path) succeeded
+PASS  T5.4   kubectl available after install: /home/rgomes/bin/kubectl
+== T6 aim 6 — official Firefox/Thunderbird, no root, no package manager ==
+PASS  T6.0   xz available (the firefox tarball is .tar.xz)
+/home/rgomes/bin/firefox
+PASS  T6.1   install_firefox succeeded
+PASS  T6.2   ~/bin/firefox symlink created: /home/rgomes/tools/firefox/firefox
+/home/rgomes/bin/thunderbird
+PASS  T6.3   install_thunderbird succeeded
+PASS  T6.4   ~/bin/thunderbird symlink created: /home/rgomes/tools/thunderbird/thunderbird
+== T7 aim 7 — a vast number of useful functions ==
+PASS  T7.1   190 commands shipped in bin/ + sbin/ (proxy for 'vast')
+PASS  T7.2   spot-check commands resolve: history+ scm_branch parens apt+
+== T8 aim 8 — global history shared across Bash sessions ==
+PASS  T8.1   ~/.bash_history+/ exists
+PASS  T8.2   PROMPT_COMMAND wired to the shared history
+SKIP  T8.3   MANUAL: type 'true # vision-t8' at the prompt, then in a SECOND terminal run: grep -h vision-t8 ~/.bash_history+/20261222 — the entry must appear there too
+== T9 aim 9 — opinionated Emacs packages ==
+PASS  T9.1   postinstall_user_download_dot_emacs_dot_d defined in postinstall-user.sh
+PASS  T9.2   emacs on PATH: GNU Emacs 31.1
+
+== summary: 30 pass, 1 fail, 6 skip ==
+```
+
+**REQ-09's diagnosis chain (the heavy run earned it):** as-is `install_kubectl` was not merely old — it was *broken* on any fresh clone. The venv-era wiring is orphaned: `.venv/` is gitignored (nothing creates it) and `.venv/bin` has zero consumers since the venv era ended (no `postactivate.d` reader, no PATH entry — grep-verified). Three-line repair: `bash_install_app` creates the resolved bin dir before symlinking (family-wide guard); `install_kubectl` and `install_kubectl_stash` symlink into `$HOME/bin` — the pattern the passing T6 installers use, first on the boot chain's PATH. The two script lines are throwaway by design — epic-mise-migration's pilot retires the script and re-points T5.3 (maintainer decision, 2026-12-22: keep the fix and the as-is measurement; aim 5's tarball path measured once).
+
+**Manual checks, recorded (REQ-06 — provenance: the builder's rgomes shell, as mechanical pre-validation; REQ-06's "a person" is the builder recording):** T2.4 — `mise.toml` alone does *not* trigger direnv (`.envrc file not found`; direnv watches `.envrc` by default — a refinement to the check's wording); with `mise.toml` + `.envrc`, `direnv allow` succeeds and `mise current` resolves `shellcheck 0.10.0` in-directory. T8.3 — the shared `~/.bash_history+/YYYYMMDD` store proven across two separate processes: shell A's `true # vision-t8` entry appears in shell B's grep.
+
+**The leftover, named (REQ-07):** resolved. T7.1 reads **190** in rose's clone (her Run 5 light paste) and in the builder's — `git ls-files bin sbin` = `find bin sbin -type f` = 190, `git status --porcelain bin sbin` empty. The 191-vs-190 untracked leftover of Runs 2–4 no longer exists.
+
+```
+Distro:            openSUSE Tumbleweed-Slowroll (confirmed from /etc/os-release)
 Date:              2026-12-22
-HEAD tested:       d7af646 (branch frgomes)
-Light run:         23 pass, 0 fail, 8 skip  (Runs 3–4 — GREEN)
-Heavy run:         pending
+HEAD tested:       d7af646 (Runs 3–4) · 58f15b3 (light re-pass) · fc6649a (heavy)
+Light run:         24 pass, 0 fail, 8 skip  (Run 5 — rose@mars at 58f15b3 — GREEN)
+Heavy run:         30 pass, 1 fail, 6 skip  (Run 5 — builder pre-validation on the
+                   maintainer's warm machine at fc6649a; sole FAIL is T0.2's identity
+                   gate by design; T3.2, T5.3/T5.4, T6.0–T6.4 all green)
 Phase A notes:     auto-source PROVEN (Run 4): wire .bashrc once → every login
                    shell cold-boots the package, timestamped prompt, no kick-out;
                    cold installer path re-proven twice (mise + bun/node/uv, ~3s/tool);
-                   single-quoted ${HOME} install line functional; full PATH chain verified
+                   single-quoted ${HOME} install line functional; full PATH chain verified;
+                   manual checks recorded (Run 5): T2.4 needs .envrc alongside mise.toml,
+                   then direnv allow + mise current resolve shellcheck 0.10.0; T8.3 shared
+                   history store proven across processes; leftover RESOLVED (190 = git)
 ```
 
 ## Decisions the test surfaces (for the later brief / initiative)
