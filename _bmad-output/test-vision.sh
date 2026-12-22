@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# test-vision.sh — acceptance checks for the nine aims in documentation/vision.md.
+#
+# Run as the isolated test user, from an INTERACTIVE shell that has already
+# sourced the package's bashrc (the boot chain must have run):
+#
+#   tester$ bash ~/workspace/bash-scripts/_bmad-output/test-vision.sh \
+#             ~/workspace/bash-scripts
+#
+# The default run is LIGHT (no big downloads). Set VISION_HEAVY=1 to also run
+# the podman container smoke test, install_kubectl (aim 5) and
+# install_firefox / install_thunderbird (aim 6).
+#
+# Output: one PASS / FAIL / SKIP line per check. Exit code = number of FAILs.
+
+set -u
+# REPO: explicit argument wins; otherwise self-locate when this script lives
+# inside the repo (e.g. the committed copy at the repo root).
+if [[ -n "${1:-}" && -f "${1}/bashrc" ]]; then
+  REPO="$1"
+else
+  REPO=$(dirname "$(readlink -f "$0")")
+  [[ -f "${REPO}/bashrc" ]] || { echo "usage: ${0##*/} /path/to/bash-scripts" >&2; exit 2; }
+fi
+
+pass=0; fail=0; skip=0
+ok()  { printf 'PASS  %-6s %s\n' "$1" "$2"; pass=$((pass+1)); }
+bad() { printf 'FAIL  %-6s %s\n' "$1" "$2"; fail=$((fail+1)); }
+meh() { printf 'SKIP  %-6s %s\n' "$1" "$2"; skip=$((skip+1)); }
+
+echo "== T0 boot contract and isolation =="
+
+if [[ -n "${PROMPT_COMMAND:-}" || -n "${TOOLS_HOME:-}" ]]; then
+  ok T0.1 "booted environment — bashrc markers present (PROMPT_COMMAND/TOOLS_HOME)"
+else
+  bad T0.1 "no bashrc markers — the boot chain has not run in this shell"
+  echo
+  echo "ROOT CAUSE: every other check depends on bashrc having run (PATH, functions,"
+  echo "history wiring). One remedy covers all downstream FAILs:"
+  echo "  1. grep bash-scripts ~/.bashrc     # is the source line there at all?"
+  echo "  2. missing -> append the README installation line;"
+  echo "     present -> open a NEW terminal (the current shell predates the wiring)."
+  echo "  3. wired and still failing -> capture the boot errors:"
+  echo "     bash -i -c 'source ~/workspace/bash-scripts/bashrc' 2>&1 | tail -30"
+  echo
+  echo "Aborting early: exit 3 means 'not booted', not 'aims failing'."
+  exit 3
+fi
+
+if [[ "$HOME" != "/home/rgomes" ]]; then
+  ok T0.2 "isolated HOME: $HOME"
+else
+  bad T0.2 "HOME is the maintainer's — this is not the test user"
+fi
+
+if [[ ":$PATH:" == *"$(cd "$REPO/bin" && pwd)"* ]]; then ok T0.3 "repo bin/ on PATH"
+else bad T0.3 "repo bin/ NOT on PATH"; fi
+
+if [[ ":$PATH:" == *"$(cd "$REPO/sbin" && pwd)"* ]]; then ok T0.4 "repo sbin/ on PATH"
+else bad T0.4 "repo sbin/ NOT on PATH"; fi
+
+bail=$(bash --norc -c "source '${REPO}/bashrc' >/dev/null 2>&1; declare -F __bash_define_prompt >/dev/null && echo defined || echo bailed")
+if [[ "$bail" == "bailed" ]]; then
+  ok T0.5 "non-interactive shells bail out (login-safe)"
+else
+  bad T0.5 "a non-interactive shell defined bashrc functions: $bail"
+fi
+
+if command -v scm_branch >/dev/null 2>&1; then
+  ok T0.6 "prompt helper scm_branch resolves (PS1 depends on it)"
+else
+  bad T0.6 "scm_branch missing — the prompt would break"
+fi
+
+echo "== T1 aim 1 — Node LTS and uv under user space, no root =="
+
+if command -v node >/dev/null 2>&1; then
+  p=$(command -v node)
+  if [[ "$p" == "$HOME/"* ]]; then ok T1.1 "node is user-space: $p"
+  else bad T1.1 "node not under HOME: $p"; fi
+  ok T1.1v "node runs: $(node --version 2>&1)"
+else
+  bad T1.1 "node not on PATH"
+fi
+
+if command -v uv >/dev/null 2>&1; then
+  p=$(command -v uv)
+  if [[ "$p" == "$HOME/"* ]]; then ok T1.2 "uv is user-space: $p"
+  else bad T1.2 "uv not under HOME: $p"; fi
+  ok T1.2v "uv runs: $(uv --version 2>&1)"
+else
+  bad T1.2 "uv not on PATH"
+fi
+
+if command -v bun >/dev/null 2>&1; then
+  p=$(command -v bun)
+  if [[ "$p" == "$HOME/"* ]]; then ok T1.4 "bun is user-space: $p"
+  else bad T1.4 "bun not under HOME: $p"; fi
+else
+  meh T1.4 "bun not on PATH — HEAD's direnv+mise.sh installs it, but the written aims say only Node LTS (scope decision pending)"
+fi
+
+if command -v npm >/dev/null 2>&1; then
+  pfx=$(npm config get prefix 2>/dev/null)
+  if [[ "$pfx" == "$HOME/.local/npm-global" ]]; then ok T1.3 "npm global prefix is user-space: $pfx"
+  else bad T1.3 "npm global prefix is not user-space: $pfx"; fi
+else
+  meh T1.3 "npm not on PATH"
+fi
+
+echo "== T2 aim 2 — directory-level tooling (direnv + mise) =="
+
+if command -v direnv >/dev/null 2>&1; then ok T2.1 "direnv on PATH"
+else bad T2.1 "direnv not on PATH"; fi
+
+if command -v mise >/dev/null 2>&1; then ok T2.2 "mise on PATH"
+else bad T2.2 "mise not on PATH"; fi
+
+d=$(mktemp -d)
+printf '[tools]\nshellcheck = "0.10.0"\n' > "$d/mise.toml"
+if (cd "$d" && mise exec -- shellcheck --version >/dev/null 2>&1); then
+  ok T2.3 "mise.toml honored inside its own directory (shellcheck 0.10.0 via mise exec)"
+else
+  bad T2.3 "mise exec in a pinned directory failed (network or backend problem)"
+fi
+rm -rf "$d"
+
+meh T2.4 "MANUAL: cd into a directory with a mise.toml — direnv should prompt; run 'direnv allow' and check 'mise current' switches versions"
+
+echo "== T3 aim 3 — rootless; podman over docker =="
+
+if command -v podman >/dev/null 2>&1; then
+  rootless=$(podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null)
+  if [[ "$rootless" == "true" ]]; then ok T3.1 "podman runs rootless"
+  else bad T3.1 "podman rootless reported: ${rootless:-<error>}"; fi
+  if [[ "${VISION_HEAVY:-0}" == "1" ]]; then
+    if podman run --rm docker.io/library/busybox:latest echo podman-ok >/dev/null 2>&1; then
+      ok T3.2 "podman runs a container (busybox smoke test)"
+    else
+      bad T3.2 "podman container smoke test failed"
+    fi
+  else
+    meh T3.2 "container smoke test (re-run with VISION_HEAVY=1)"
+  fi
+else
+  meh T3.1 "podman not installed for this user — install it (distro package, or bin/debian_install_podman) and re-run"
+fi
+
+if command -v docker >/dev/null 2>&1; then
+  meh T3.3 "docker also present — the aim is preference, not absence"
+else
+  ok T3.3 "no docker on PATH"
+fi
+
+echo "== T4 aim 4 — free from OS package managers =="
+
+n=$(grep -c 'apt\|dnf\|zypper' "${REPO}/direnv+mise.sh" || true)
+if [[ "$n" == "0" ]]; then
+  ok T4.1 "the boot chain never calls the distro package manager"
+else
+  bad T4.1 "boot chain mentions apt/dnf/zypper $n time(s)"
+fi
+
+meh T4.2 "INDIRECT BY DESIGN: fully proven when T1/T5/T6 pass without sudo — no check in this script ever invokes sudo or apt"
+
+echo "== T5 aim 5 — AppImage/tarballs instead of flatpak/snap =="
+
+if command -v flatpak >/dev/null 2>&1; then
+  meh T5.1 "flatpak present on the system — the aim is that the toolbox does not need it"
+else
+  ok T5.1 "no flatpak on this system"
+fi
+
+if command -v snap >/dev/null 2>&1; then
+  meh T5.2 "snap present on the system — the aim is that the toolbox does not need it"
+else
+  ok T5.2 "no snap on this system"
+fi
+
+if [[ "${VISION_HEAVY:-0}" == "1" ]]; then
+  if install_kubectl; then
+    ok T5.3 "install_kubectl (bash_install_app path) succeeded"
+  else
+    bad T5.3 "install_kubectl failed"
+  fi
+  if command -v kubectl >/dev/null 2>&1; then
+    ok T5.4 "kubectl available after install: $(command -v kubectl)"
+  else
+    bad T5.4 "kubectl not on PATH after install"
+  fi
+else
+  meh T5.3 "install_kubectl (re-run with VISION_HEAVY=1)"
+fi
+
+echo "== T6 aim 6 — official Firefox/Thunderbird, no root, no package manager =="
+
+if [[ "${VISION_HEAVY:-0}" == "1" ]]; then
+  if command -v xz >/dev/null 2>&1; then
+    ok T6.0 "xz available (the firefox tarball is .tar.xz)"
+  else
+    bad T6.0 "xz missing — install_firefox cannot extract its tarball"
+  fi
+  if install_firefox; then ok T6.1 "install_firefox succeeded"
+  else bad T6.1 "install_firefox failed"; fi
+  if [[ -L "$HOME/bin/firefox" && -e "$HOME/bin/firefox" ]]; then
+    ok T6.2 "~/bin/firefox symlink created: $(readlink "$HOME/bin/firefox")"
+  else
+    bad T6.2 "~/bin/firefox symlink missing"
+  fi
+  if install_thunderbird; then ok T6.3 "install_thunderbird succeeded"
+  else bad T6.3 "install_thunderbird failed"; fi
+  if [[ -L "$HOME/bin/thunderbird" && -e "$HOME/bin/thunderbird" ]]; then
+    ok T6.4 "~/bin/thunderbird symlink created: $(readlink "$HOME/bin/thunderbird")"
+  else
+    bad T6.4 "~/bin/thunderbird symlink missing"
+  fi
+else
+  meh T6.1 "install_firefox + install_thunderbird (re-run with VISION_HEAVY=1)"
+fi
+
+echo "== T7 aim 7 — a vast number of useful functions =="
+
+n=$(find "$REPO/bin" "$REPO/sbin" -maxdepth 1 -type f | wc -l)
+if [[ "$n" -ge 150 ]]; then
+  ok T7.1 "$n commands shipped in bin/ + sbin/ (proxy for 'vast')"
+else
+  bad T7.1 "only $n commands shipped"
+fi
+
+missing=
+for c in history+ scm_branch parens apt+; do
+  command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
+done
+if [[ -z "$missing" ]]; then
+  ok T7.2 "spot-check commands resolve: history+ scm_branch parens apt+"
+else
+  bad T7.2 "missing from PATH:$missing"
+fi
+
+echo "== T8 aim 8 — global history shared across Bash sessions =="
+
+if [[ -d "$HOME/.bash_history+" ]]; then
+  ok T8.1 "~/.bash_history+/ exists"
+else
+  bad T8.1 "~/.bash_history+/ missing"
+fi
+
+if [[ "${PROMPT_COMMAND:-}" == *bash_history+* ]]; then
+  ok T8.2 "PROMPT_COMMAND wired to the shared history"
+else
+  bad T8.2 "PROMPT_COMMAND not wired: ${PROMPT_COMMAND:-<empty>}"
+fi
+
+meh T8.3 "MANUAL: type 'true # vision-t8' at the prompt, then in a SECOND terminal run: grep -h vision-t8 ~/.bash_history+/$(date +%Y%m%d) — the entry must appear there too"
+
+echo "== T9 aim 9 — opinionated Emacs packages =="
+
+if bash -c "source '${REPO}/postinstall-user.sh' >/dev/null 2>&1; type -t postinstall_user_download_dot_emacs_dot_d >/dev/null && echo yes || echo no" | grep -q yes; then
+  ok T9.1 "postinstall_user_download_dot_emacs_dot_d defined in postinstall-user.sh"
+else
+  bad T9.1 "emacs dot-files step not found in postinstall-user.sh"
+fi
+
+if command -v emacs >/dev/null 2>&1; then
+  ok T9.2 "emacs on PATH: $(emacs --version 2>/dev/null | head -1)"
+else
+  meh T9.2 "emacs absent — DECISION NEEDED: does the package install emacs, or assume the distro provides it?"
+fi
+
+echo
+echo "== summary: ${pass} pass, ${fail} fail, ${skip} skip =="
+if [[ "${VISION_HEAVY:-0}" != "1" ]]; then
+  echo "(light run — re-run with VISION_HEAVY=1 for the download-backed checks T3.2/T5.3/T6)"
+fi
+exit "$fail"

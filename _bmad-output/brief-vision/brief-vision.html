@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accomplishing the bash-scripts vision — Product Brief</title>
+<style>
+  :root {
+    --ink: #1a1d21;
+    --muted: #5c636e;
+    --accent: #b3541e;
+    --accent-soft: #faf1ea;
+    --line: #e3e0db;
+    --bg: #fcfbf9;
+    --card: #ffffff;
+    --ok: #2e6b42;
+    --ok-soft: #eef5ef;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    font-size: 16px;
+  }
+  .wrap { max-width: 52rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  header { border-bottom: 3px solid var(--accent); padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 .5rem; }
+  .meta { color: var(--muted); font-size: .85rem; display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  .badge {
+    background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok);
+    border-radius: 999px; padding: .05rem .6rem; font-weight: 600; font-size: .75rem;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  nav.toc {
+    background: var(--card); border: 1px solid var(--line); border-radius: .5rem;
+    padding: .75rem 1rem; margin-bottom: 2rem; font-size: .9rem;
+  }
+  nav.toc strong { margin-right: .5rem; }
+  nav.toc a { color: var(--accent); text-decoration: none; margin-right: .9rem; white-space: nowrap; }
+  nav.toc a:hover { text-decoration: underline; }
+  section { margin-bottom: 2.25rem; }
+  h2 {
+    font-size: 1.15rem; letter-spacing: .01em; margin: 0 0 .75rem;
+    padding-bottom: .3rem; border-bottom: 1px solid var(--line);
+  }
+  h2 .n { color: var(--accent); margin-right: .4rem; font-variant-numeric: tabular-nums; }
+  p { margin: .6rem 0; }
+  .lead p { font-size: 1.02rem; }
+  .sc-grid { display: grid; gap: .75rem; grid-template-columns: 1fr; }
+  @media (min-width: 40rem) { .sc-grid { grid-template-columns: 1fr 1fr; } }
+  .sc {
+    background: var(--ok-soft); border: 1px solid #cfe0d2; border-left: 4px solid var(--ok);
+    border-radius: .4rem; padding: .75rem 1rem;
+  }
+  .sc b { color: var(--ok); }
+  .ws {
+    background: var(--card); border: 1px solid var(--line); border-radius: .5rem;
+    padding: .9rem 1.1rem; margin: .75rem 0;
+  }
+  .ws h3 { margin: 0 0 .4rem; font-size: 1rem; }
+  .ws h3 .tag {
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
+    border-radius: .3rem; padding: 0 .4rem; font-size: .75rem; margin-right: .45rem;
+    font-weight: 700;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: .75rem 0; background: var(--card); }
+  th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); }
+  code { background: #f1efec; border-radius: .25rem; padding: .05rem .3rem; font-size: .87em; }
+  .q { list-style: none; padding: 0; }
+  .q li {
+    background: var(--card); border: 1px solid var(--line); border-radius: .4rem;
+    padding: .6rem .9rem; margin: .5rem 0;
+  }
+  .q li b { color: var(--accent); }
+  .q li.done b { color: var(--ok); }
+  footer { color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Accomplishing the bash-scripts vision</h1>
+  <div class="meta">
+    <span class="badge">Final</span>
+    <span>Product Brief · template brief 1.4.0</span>
+    <span>2026-12-22</span>
+    <span>Author: Mary (bmad-agent-analyst)</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <strong>Contents</strong>
+  <a href="#summary">Summary</a>
+  <a href="#problem">Problem</a>
+  <a href="#solution">Solution</a>
+  <a href="#different">Different</a>
+  <a href="#serves">Who it serves</a>
+  <a href="#criteria">Success criteria</a>
+  <a href="#scope">Scope</a>
+  <a href="#vision">Vision</a>
+  <a href="#open">Open questions</a>
+</nav>
+
+<section id="summary" class="lead">
+  <h2><span class="n">§</span>Executive summary</h2>
+  <p><strong>bash-scripts</strong> promises a stranger a rootless, package-manager-free, user-space toolbox: wire one line into <code>.bashrc</code>, and every terminal cold-boots direnv, mise, and user-space toolchains on its own. Until 2026-12-22 nobody had ever measured that promise — every claim rested on the maintainer's own provisioned machine. Four cold runs on a separate user's machine turned promise into measurement: the onboarding moment itself, the cold installer, and aims 1, 2, 3, 4 (boot), 7, 8 and 9 all came back green. For the stranger on a fresh laptop, the package now has receipts.</p>
+  <p>The receipts exposed the real problem, which was never broken features but invisible drift: seven dormant directories, an <code>install_*</code> family waiting on the <code>mise.toml</code> migration the vision itself describes, and nine aims written twice until the copies drifted apart. The vision's own mandate — review, simplify and modernize the old code — is the work this brief commits to.</p>
+  <p>V1 delivers both halves. <strong>Finish the measurement:</strong> version the test harness into the repo and run the heavy pass green on the cold machine (SC-1). <strong>Modernize the old:</strong> retire the dormant directories and migrate the <code>install_*</code> scripts, with the harness as the regression gate and SC-2's bar — zero drift between the written aims and shipped behavior. The starting points are already named and proven in-repo: the kubectl pilot, where the mise registry makes the script redundant, and the <code>install_lsp_markdown</code> pattern, where a script shrinks to a delegation plus a verify tail. What "modernize" really means is the open question this work exists to settle. The form factor for users never changes: <code>source bashrc</code>, enjoy — with the guarantee now measured instead of believed.</p>
+</section>
+
+<section id="problem">
+  <h2><span class="n">1</span>Problem</h2>
+  <p>The package promised a stranger a rootless, package-manager-free, user-space toolbox — and "open a new terminal session and enjoy." Until 2026-12-22, nobody had ever measured whether it kept that promise: every claim came from the maintainer's provisioned machine, where things work because they already do.</p>
+  <p>Meanwhile the codebase drifted from its own vision. Seven directories sit dormant with zero code references. The <code>install_*</code> family waits on the <code>mise.toml</code> migration the vision itself describes ("the exact logic needs to be discussed"). The nine aims lived twice — in <code>README.md</code> and <code>documentation/vision.md</code> — and the duplication had already drifted once (bun vs "Node LTS"); the mirror was removed on 2026-12-22, leaving README as the single home. The cost of the status quo is not broken features; it is invisible drift — promises believed but unmeasured, old code the vision already condemned, and documentation that disagrees with shipped behavior.</p>
+</section>
+
+<section id="solution">
+  <h2><span class="n">2</span>Solution</h2>
+  <p>Nothing new is built. The boot chain already works, measured: four cold runs on a separate user's machine proved the external-user contract end to end — one line in <code>.bashrc</code>, and every login shell cold-boots direnv, mise, and user-space toolchains (bun, node, uv), delivering the timestamped prompt with no kick-out and no manual repair.</p>
+  <div class="ws">
+    <h3><span class="tag">WS-A</span>Finish the measurement</h3>
+    <p>Version the test harness into the repo so it ships with the code it tests, and run the heavy pass (AppImage-path installers, Firefox/Thunderbird official releases, the podman container smoke test) on the cold machine.</p>
+  </div>
+  <div class="ws">
+    <h3><span class="tag">WS-B</span>Modernize the old</h3>
+    <p>Retire the dormant directories, migrate the <code>install_*</code> scripts toward <code>mise.toml</code> per the vision's own mandate, and make the harness the regression gate for that migration. The migration splits along the registry line: <strong>21 tools already have a registry backend</strong> (kubectl, helm, terraform, ansible, maven, minikube, spark, java, rust, node, uv, claude, copilot and others) and move to <code>mise.toml</code>; the rest (Firefox, Thunderbird, the 17-script <code>lsp_*</code> family, GUI apps, the minimalist sets) stay on the AppImage/tarball path — aim 5's evidence. Two modernization patterns already exist in-repo: <strong>config migration</strong> (the kubectl pilot) and <strong>delegation</strong> (the <code>install_lsp_markdown</code> exemplar — one <code>bun install -g … &amp;&amp; hash -r &amp;&amp; which … &amp;&amp; --version</code>, dependency documented).</p>
+  </div>
+  <p>The form factor for users does not change: <code>source bashrc</code>, enjoy — with the guarantee now measured instead of believed.</p>
+</section>
+
+<section id="different">
+  <h2><span class="n">3</span>What makes it different</h2>
+  <p>The realistic alternatives: <strong>home-manager/nix</strong> deliver declarative reproducibility but bring the package-manager machinery aims 3–4 actively avoid; <strong>plain dotfiles repos</strong> ship promises and never test them.</p>
+  <p>The honest edge is craft and focus — one coherent stance (rootless, package-manager-free, user-space, podman over docker, AppImage/tarballs over flatpak/snap), demonstrated on a stranger's machine — plus something rarer: <strong>the package measures its own promises</strong>. A stranger's first terminal is the acceptance test, not the demo. That measurement is what keeps the stance honest as the code modernizes.</p>
+</section>
+
+<section id="serves">
+  <h2><span class="n">4</span>Who it serves</h2>
+  <div class="ws">
+    <h3>Primary — the stranger on a fresh laptop</h3>
+    <p>A Linux user — "Linux users in general, BSD users aspirational, particularly aiming to software developers" (the audience line of the deleted <code>vision.md</code>) — who clones the repo, wires one line into <code>.bashrc</code>, and expects a working, rootless, tool-rich shell on first login. Great for them looks like rose@mars's first <code>su -</code>: installer runs, toolchains land under <code>$HOME</code>, timestamped prompt, zero manual repair.</p>
+  </div>
+  <div class="ws">
+    <h3>Secondary — the maintainer's future agents and collaborators</h3>
+    <p>For them, great looks like shipped behavior and written aims being the same document, with the harness naming any difference before a human notices.</p>
+  </div>
+</section>
+
+<section id="criteria">
+  <h2><span class="n">5</span>Success criteria</h2>
+  <p>Confirmed by the maintainer, 2026-12-22:</p>
+  <div class="sc-grid">
+    <div class="sc"><b>SC-1 — Cold heavy run fully green.</b> <code>VISION_HEAVY=1</code> passes on the isolated user with zero FAILs (all checks, plus the two manual checks recorded), run from the versioned harness in the repo.</div>
+    <div class="sc"><b>SC-2 — Zero aims-vs-behavior drift.</b> Every one of the nine aims in its canonical home is measured green by the harness or explicitly out of scope; no aims text contradicts shipped behavior. The bun/"Node LTS" episode is the pattern these criteria exist to prevent.</div>
+  </div>
+</section>
+
+<section id="scope">
+  <h2><span class="n">6</span>Scope</h2>
+  <p>v1 delivers <strong>both workstreams</strong> (maintainer's choice, 2026-12-22):</p>
+  <div class="ws">
+    <h3><span class="tag">WS-A</span>Measurement close-out</h3>
+    <p>Version <code>test-vision.sh</code> at the repo root (self-locating; runs from the clone, killing the stale-copy class of problem); heavy run green (T3.2 container smoke test, T5.3 kubectl — re-pointed at the mise-installed kubectl once the pilot retires <code>install_kubectl</code>, T6 Firefox/Thunderbird; with kubectl leaving the tarball path, aim 5's AppImage/tarball evidence rests on T6 and the remaining tarball installers); record the two manual checks (direnv-allow, cross-terminal history) and the tester's distro; resolve the untracked leftover behind T7.1's 191-vs-190 count.</p>
+  </div>
+  <div class="ws">
+    <h3><span class="tag">WS-B</span>Modernization mandate</h3>
+    <p>Retire the seven dormant directories — noting <code>unsafe/</code> is referenced by README's "For the impatient" quick-curl, so its retirement must re-point or keep that path; migrate the <code>install_*</code> scripts toward <code>mise.toml</code>; decide the <code>bash_install_*</code> fate ("may or may not be retired"). <strong>Pilot decided:</strong> the mise registry covers kubectl, so <code>install_kubectl</code>'s arch-mapping + release-tarball code is redundant — kubectl moves to <code>mise.toml</code> and the script retires; the expedient does not hold for Firefox, Thunderbird, or the registry-less scripts. Two free retirements surface: <code>install_node</code> and <code>install_uv</code> are superseded by the boot chain. <strong>Exemplar in hand:</strong> <code>install_lsp_markdown</code> is already modernized — one <code>bun install -g</code> delegation plus a verify tail, no apt/pip/arch-mapping — while its sibling <code>install_lsp_python</code> shows the before. Simplification candidate: 61 of the 69 <code>install_*</code> scripts carry the same byte-identical dispatcher boilerplate. The canonical-home question is resolved: <code>README.md</code> is the single home.</p>
+    <p><strong>Venv-wiring enumeration (maintainer, 2026-12-22):</strong> the vestigial <code>${VIRTUAL_ENV:-.venv}/postactivate/...</code> pattern appears in 31 <code>bin/</code> files, and <strong>all 31 now carry a decided fate</strong>:</p>
+    <table>
+      <tr><th>Fate</th><th>Scripts</th></tr>
+      <tr><td>Migrate to <code>mise.toml</code>, retire</td><td>19 registry-covered scripts + gron (inside <code>install_data_tools</code>) — 20 tools</td></tr>
+      <tr><td>Coursier expedient</td><td>bfg, plantuml, scala_metals, avro-tools</td></tr>
+      <tr><td>Delegation (<code>uv tool</code> / <code>bun -g</code>)</td><td>jupyter, rq, commitizen, superset</td></tr>
+      <tr><td>Aim-6 tarball rewrite</td><td>dbeaver</td></tr>
+      <tr><td>Drop</td><td>kafka, pulsar, wabt, terraform_libvirt</td></tr>
+      <tr><td>Retire outright</td><td><code>venv_tool</code> (zero references, verified)</td></tr>
+    </table>
+    <p>The only venv-family item still open is the standing <code>bash_install_*</code> fate — the helpers' venv-defaulted <code>bin</code> lines are concrete input to it. Per-file table and decision ledger: <a href="../venv-pattern-inventory-2026-12-22.md"><code>venv-pattern-inventory-2026-12-22.md</code></a>.</p>
+  </div>
+  <p><strong>Outside v1:</strong> new features beyond the nine aims; the deferred AGENTS.md managed-block adoption (a separate parked thread); master-branch push hygiene (the duplicate-message commits — maintainer's call).</p>
+  <p><strong>Ordering is deliberately unprescribed:</strong> asked twice, the maintainer answered with substance rather than sequence — recorded starting points are the kubectl pilot and the <code>install_lsp_markdown</code> pattern. WS-A still supplies the gate (SC-1/SC-2) that WS-B must re-pass; whether a pilot lands before or after the heavy run is the slicing's call, not the brief's.</p>
+</section>
+
+<section id="vision">
+  <h2><span class="n">7</span>Vision</h2>
+  <p>The long-term aim, in the package's own words: freedom from OS package managers altogether, root as a rare guest, directory-level tooling everywhere. Beyond Linux: BSD users as the aspirational audience. And the measured external-user contract becomes the pattern every future addition inherits — each new tool judged by what a stranger's first terminal shows.</p>
+</section>
+
+<section id="open">
+  <h2><span class="n">8</span>Open questions</h2>
+  <ul class="q">
+    <li><b>What "modernize" really means — answered:</b> three sanctioned expedients define it — config-migration into <code>mise.toml</code> where the registry covers, delegation with a verify tail (<code>uv tool</code>/<code>bun -g</code>) for scriptable apps, and coursier for JVM tools. The residual per-script open set is empty: all 31 venv-pattern files carry a decided fate.</li>
+    <li><b>Ordering — retired:</b> no sequence prescribed; Sofia slices from the starting points.</li>
+    <li><b>Aim 9 scope</b> (test-plan decision 1): does the package install Emacs, or assume the distro provides it and own only the opinionated <code>.emacs.d</code>? The answer changes T9's shape and how SC-2 reads for aim 9. Owner: maintainer; revisit at slicing.</li>
+    <li><b>Rescue or let go:</b> the deleted <code>vision.md</code> held three things no other file carries — the audience line, the origin story ("A bit of history"), and the "How it works" boot-chain notes. All survive in git history and (quoted) in this brief; rescuing them into README is the maintainer's call, not assumed.</li>
+    <li><b><code>unsafe/bashrc-up</code>:</b> survives as the quick-curl entry point, or gets re-pointed when <code>unsafe/</code> retires?</li>
+  </ul>
+</section>
+
+<footer>
+  Canonical record: <a href="brief-vision.md"><code>brief-vision.md</code></a> (status: final, 2026-12-22) ·
+  companions: <a href="../venv-pattern-inventory-2026-12-22.md"><code>venv-pattern-inventory-2026-12-22.md</code></a>,
+  <a href="../vision-test-plan-2026-12-22.md"><code>vision-test-plan-2026-12-22.md</code></a> ·
+  sources: documentation/vision.md (deleted), README.md, bashrc, direnv+mise.sh
+</footer>
+
+</div>
+</body>
+</html>
