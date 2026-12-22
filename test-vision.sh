@@ -128,7 +128,7 @@ else
 fi
 rm -rf "$d"
 
-meh T2.4 "MANUAL: cd into a directory with a mise.toml — direnv should prompt; run 'direnv allow' and check 'mise current' switches versions"
+meh T2.4 "MANUAL: cd into a directory with a mise.toml AND a .envrc (direnv watches .envrc, not mise.toml — Run 5's finding) — direnv should prompt; run 'direnv allow' and check 'mise current' switches versions"
 
 echo "== T3 aim 3 — rootless; podman over docker =="
 
