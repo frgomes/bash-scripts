@@ -1,0 +1,34 @@
+# A container's agreed children, in its tickets/ folder; tickets.py ignores unknown keys.
+# Table order is build order. `id` is permanent, never reused.
+# One kind of table per file: [[entry]] in an epic.
+# No status here: the plan carries `status`; `tickets.py mirror` writes `tracker_status` to the leaf.
+
+[[entry]]
+id = 1
+type = "story"
+title = "The harness ships with the clone"
+description = "A stranger clones the repo and runs the acceptance suite from the clone; the light pass is green on the cold user and the regression gate is frozen for every later epic."
+verify = "From a fresh clone on rose@mars, ./test-vision.sh exits 0 with zero FAILs and its header names the root path."
+covers = ["REQ-01", "REQ-02", "REQ-03"]
+okrs = ["OKR-1"]
+invariants = ["INV-1"]
+context = ["_bmad-output/test-vision.sh", "_bmad-output/vision-test-plan-2026-12-22.md"]
+after = []
+hitl = false
+risk = "low" # low — a pure git mv plus a re-run; the checks themselves are untouched
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "The cold heavy run goes green and the baseline closes"
+description = "VISION_HEAVY=1 from the root copy reports zero FAILs on the cold user — container smoke, kubectl as-is, Firefox/Thunderbird — and a person records the manual checks, the distro, and the leftover into the closed baseline."
+verify = "VISION_HEAVY=1 ./test-vision.sh exits 0 from the root copy; the baseline block carries the full output, both manual results, the distro, and the named leftover."
+covers = ["REQ-04", "REQ-05", "REQ-06", "REQ-07", "REQ-08", "REQ-09"]
+okrs = ["OKR-1"]
+invariants = ["INV-1"]
+context = ["_bmad-output/test-vision.sh", "_bmad-output/vision-test-plan-2026-12-22.md"]
+after = [1]
+hitl = true
+risk = "medium" # medium — first-ever heavy run: network downloads and the unproven T3.2 container path
+refine = true
