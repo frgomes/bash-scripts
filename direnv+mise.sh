@@ -45,7 +45,7 @@ function __mise_create_user_global_locations {
   [[ -d ~/.local/npm-global ]] || mkdir -p ~/.local/npm-global
   [[ -f ~/.npmrc ]] || touch ~/.npmrc
   [[ $(grep prefix ~/.npmrc) ]] || echo "prefix=${HOME}/.local/npm-global" >> ~/.npmrc
-  export PATH="${PATH}:${HOME}/.local/npm-global/bin"
+  export PATH="${PATH}:${HOME}/.cache/.bun/bin:${HOME}/.local/npm-global/bin"
 }
 function __mise_install_user_global_applications {
   mise use -g bun@latest
