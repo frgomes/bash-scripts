@@ -11,7 +11,7 @@
 # a different checkout; it is honoured only when that path holds a bashrc.
 #
 # The default run is LIGHT (no big downloads). Set VISION_HEAVY=1 to also run
-# the podman container smoke test, install_kubectl (aim 5) and
+# the podman container smoke test, install+ kubectl (aim 5) and
 # install_firefox / install_thunderbird (aim 6).
 #
 # Output: one PASS / FAIL / SKIP line per check. Exit code = number of FAILs.
@@ -181,18 +181,24 @@ else
 fi
 
 if [[ "${VISION_HEAVY:-0}" == "1" ]]; then
-  if install_kubectl; then
-    ok T5.3 "install_kubectl (bash_install_app path) succeeded"
+  # T2.3's precedent: the test deploys its own manifest as a fixture — the
+  # repo carries no config of its own (the tenet starts at home). The fixture
+  # must not lean on the invoking shell's served state: T5.4 serves inside it
+  # via direnv export, the boot chain's own mechanism (the helpers' F1 fix).
+  D=$(mktemp -d)
+  if (cd "$D" && install+ kubectl >/dev/null 2>&1) && grep -q '^kubectl' "$D/mise.toml" 2>/dev/null; then
+    ok T5.3 "install+ kubectl recorded kubectl in the test's fixture mise.toml"
   else
-    bad T5.3 "install_kubectl failed"
+    bad T5.3 "install+ kubectl failed (or the test's fixture mise.toml carries no kubectl)"
   fi
-  if command -v kubectl >/dev/null 2>&1; then
-    ok T5.4 "kubectl available after install: $(command -v kubectl)"
+  if served=$(cd "$D" && eval "$(direnv export bash 2>/dev/null)" && command -v kubectl 2>/dev/null); then
+    ok T5.4 "kubectl served inside the test's fixture via the boot chain's mechanism: $served"
   else
-    bad T5.4 "kubectl not on PATH after install"
+    bad T5.4 "kubectl not served inside the fixture (the verb deploys .envrc + direnv allow there — check the fixture)"
   fi
+  rm -rf "$D"
 else
-  meh T5.3 "install_kubectl (re-run with VISION_HEAVY=1)"
+  meh T5.3 "install+ kubectl (re-run with VISION_HEAVY=1)"
 fi
 
 echo "== T6 aim 6 — official Firefox/Thunderbird, no root, no package manager =="
