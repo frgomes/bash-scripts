@@ -1,0 +1,318 @@
+#!/bin/bash -eu
+
+# install+ — the sole generic install interface: registry discovery, the version
+# ladder, hybrid recording through mise. A THIN ORCHESTRATOR over `mise use -y`:
+# it never hand-writes toml (mise writes it) and holds no per-tool knowledge —
+# the registry is the catalog and this script is its client (REQ-01).
+#
+#   install+ [-C <dir>] <tool>[@<version>]     registry hit -> ladder -> record
+#   install+ [-C <dir>] registry:<tool>        force the registry side (clash selector)
+#   install+ [-C <dir>] <tool> <version>       bare version (house muscle memory; @ wins)
+#
+# The five cells (the recorded map):
+#   1. registry hit             -> ladder (lts, stable, ga -> latest -> newest by
+#                                  created_at) -> `mise use -y` records it — hybrid:
+#                                  channel/latest verbatim (floating), explicit
+#                                  version verbatim (the pin)
+#   2. script-only (transfer)   -> exec bin/install_<tool, - -> _> "$@" — the legacy
+#                                  script keeps its natural name and its $1-version
+#                                  muscle memory
+#   3. clash (registry + script) -> warn showing BOTH resolutions; stop; record nothing
+#   4. fuzzy miss               -> similar-name info; stop; record nothing
+#   5. ambiguous registry name  -> grep list with backends; stop; record nothing
+#
+# Informational stops (cells 3-5) exit non-zero (script-friendly); successful
+# installs exit 0. Inform, never decide. No sudo, no distro package manager
+# (INV-3): the boot chain owns mise's presence — a probe subshell that has not
+# crossed the login gate must run eval "$(mise activate bash)" first.
+#
+# The verb deploys the sufficient plumbing itself: mise.toml via `mise use -y`,
+# .envrc carrying `use_mise` if absent, `direnv allow .` when direnv exists.
+# Serving is the boot chain's, not the verb's — availability follows on cd/prompt
+# (use_mise: `mise install` + `direnv_load mise direnv exec`).
+
+# Edit distance between two names (bounded caller-side by a length pre-check).
+function __install+_distance {
+  local a="$1" b="$2"
+  local -a prev cur
+  local i j cost del ins sub
+  for ((j = 0; j <= ${#b}; j++)); do prev[j]=$j; done
+  for ((i = 1; i <= ${#a}; i++)); do
+    cur[0]=$i
+    for ((j = 1; j <= ${#b}; j++)); do
+      if [[ "${a:i-1:1}" == "${b:j-1:1}" ]]; then cost=0; else cost=1; fi
+      del=$(( prev[j] + 1 ))
+      ins=$(( cur[j-1] + 1 ))
+      sub=$(( prev[j-1] + cost ))
+      cur[j]=$del
+      if (( ins < cur[j] )); then cur[j]=$ins; fi
+      if (( sub < cur[j] )); then cur[j]=$sub; fi
+    done
+    for ((j = 0; j <= ${#b}; j++)); do prev[j]=${cur[j]}; done
+  done
+  printf '%s' "${prev[${#b}]}"
+}
+
+# Similar-name candidates for cell 4: registry names and legacy script basenames
+# within edit distance 2. Prints "distance<TAB>name<TAB>source", nearest first.
+function __install+_similar_names {
+  local query="$1" d name src base f
+  {
+    while IFS= read -r name; do
+      if [[ -z "$name" ]]; then continue; fi
+      if (( ${#query} > ${#name} + 2 || ${#name} > ${#query} + 2 )); then continue; fi
+      d=$(__install+_distance "$query" "$name")
+      if (( d <= 2 )); then printf '%s\t%s\t%s\n' "$d" "$name" "registry"; fi
+    done <<< "$INSTALL_REGISTRY_NAMES"
+    for f in "$BINDIR"/install_*; do
+      if [[ ! -e "$f" ]]; then continue; fi
+      base=${f##*/}
+      base=${base#install_}
+      base=${base%.sh}
+      if (( ${#query} > ${#base} + 2 || ${#base} > ${#query} + 2 )); then continue; fi
+      d=$(__install+_distance "$query" "$base")
+      if (( d <= 2 )); then printf '%s\t%s\t%s\n' "$d" "$base" "script"; fi
+    done
+  } | sort -n | head -10
+}
+
+# The version ladder (REQ-05): the first channel that exists — lts, then stable,
+# then ga — probed against the tool's own source via `mise ls-remote`; else
+# `latest`; else, for a tool whose plain ls-remote is fully empty, the newest
+# release by created_at. No per-tool knowledge: each rung is asked, never known.
+function __install+_ladder {
+  local tool="$1" ch spec="" newest
+  for ch in lts stable ga; do
+    if mise ls-remote -q "${tool}@${ch}" 2>/dev/null | grep -q .; then
+      spec="$ch"
+      break
+    fi
+  done
+  if [[ -z "$spec" ]]; then
+    spec="latest"
+    if ! mise ls-remote -q "$tool" 2>/dev/null | grep -q .; then
+      newest=$(mise ls-remote -J "$tool" 2>/dev/null \
+        | grep -o '"version":"[^"]*","created_at":"[^"]*"' \
+        | sed -E 's/"version":"([^"]*)","created_at":"([^"]*)"/\2\t\1/' \
+        | sort -r | head -1 | cut -f2 || true)
+      if [[ -n "$newest" ]]; then spec="$newest"; fi
+    fi
+  fi
+  printf '%s' "$spec"
+}
+
+# Record the decision (cell 1): `mise use -y` writes the toml — channel/latest
+# verbatim by default, an explicit version verbatim (the pin). Then deploy the
+# sufficient plumbing: .envrc carrying `use_mise` if absent, `direnv allow .`
+# when direnv exists. Runs in the target directory (CWD or the -C one).
+function __install+_record {
+  local tool="$1" pinned="$2"
+  local backend spec
+  backend=$(printf '%s\n' "$INSTALL_REGISTRY" | awk -v q="$tool" '$1 == q { $1 = ""; sub(/^ +/, ""); print }')
+  if [[ -n "$pinned" ]]; then
+    spec="$pinned"
+  else
+    spec=$(__install+_ladder "$tool")
+  fi
+  printf 'install+: %s -> mise registry (%s); recording %s = "%s" in %s\n' \
+    "$tool" "${backend:-?}" "$tool" "$spec" "$(pwd)" >&2
+  mise use -y "${tool}@${spec}"
+  if [[ ! -f .envrc ]]; then
+    printf 'use_mise\n' > .envrc
+    printf 'install+: wrote .envrc (use_mise)\n' >&2
+  fi
+  if command -v direnv >/dev/null 2>&1; then
+    if ! direnv allow . >/dev/null 2>&1; then
+      printf 'install+: WARNING direnv allow failed — run: direnv allow %s\n' "$(pwd)" >&2
+    fi
+  fi
+}
+
+# Cell 5: the ambiguity grep — list the registry matches with their backends and
+# let the user retype a specific name. `why` names the ambiguity that actually
+# fired (F2: the sibling form's stop is NOT "not one registry name" — azure IS
+# one). The count is the match list's own line count (F3) — the same measure
+# that routed the cell, never a second count.
+function __install+_list {
+  local name="$1" matches="$2" why="$3" count
+  count=$(printf '%s\n' "$matches" | grep -c . || true)
+  printf 'install+: %s entries match "%s"; %s; name the one you mean:\n' "$count" "$name" "$why" >&2
+  printf '%s\n' "$matches" >&2
+  printf 'install+: nothing recorded.\n' >&2
+}
+
+# Cell 4: fuzzy miss — information, never a decision.
+function __install+_fuzzy_info {
+  local name="$1" sim d src cand
+  printf 'install+: no "%s" in the mise registry, and no install_%s script either.\n' "$name" "${name//-/_}" >&2
+  sim=$(__install+_similar_names "$name")
+  if [[ -n "$sim" ]]; then
+    printf 'install+: we found something similar — retype the name you mean:\n' >&2
+    while IFS=$'\t' read -r d cand src; do
+      if [[ -z "$cand" ]]; then continue; fi
+      printf '    %s  (%s)\n' "$cand" "$src" >&2
+    done <<< "$sim"
+  else
+    printf 'install+: nothing similar either — the verb never decides for you.\n' >&2
+  fi
+  printf 'install+: nothing recorded.\n' >&2
+}
+
+function __install+ {
+  local self
+  self=$(readlink -f "${BASH_SOURCE[0]}")
+  BINDIR=$(dirname "$self")
+
+  # --- arguments: -C <dir>, <tool>[@<version>], registry:<tool> ---
+  local chdir="" forced=""
+  OPTIND=1
+  while getopts ":C:" opt; do
+    case "$opt" in
+      C) chdir="$OPTARG" ;;
+      *) printf 'usage: install+ [-C <dir>] <tool>[@<version>] | registry:<tool>\n' >&2; exit 1 ;;
+    esac
+  done
+  shift $((OPTIND - 1))
+
+  if [[ $# -lt 1 ]]; then
+    printf 'usage: install+ [-C <dir>] <tool>[@<version>] | registry:<tool>\n' >&2
+    exit 1
+  fi
+
+  local spec="$1"; shift
+  if [[ "$spec" == registry:* ]]; then
+    forced=1
+    spec="${spec#registry:}"
+  fi
+  local name="${spec%%@*}"
+  local version="${spec#*@}"
+  if [[ "$version" == "$spec" ]]; then version=""; fi
+  # A bare second positional is the version (house muscle memory from
+  # install_azure_cli's $1); the @ syntax wins on conflict.
+  if [[ -z "$version" ]] && [[ $# -ge 1 ]]; then version="$1"; shift; fi
+  # A version never starts with `-`: a leading dash here is a stray option
+  # getopts already passed by (install+ kubectl -C dir) — malformed input gets
+  # the usage message every other malformed path gets, not mise's complaint
+  # that the version "must not start with '-'".
+  if [[ "$version" == -* ]]; then
+    printf 'usage: install+ [-C <dir>] <tool>[@<version>] | registry:<tool>\n' >&2
+    exit 1
+  fi
+  if [[ -z "$name" ]]; then
+    printf 'usage: install+ [-C <dir>] <tool>[@<version>] | registry:<tool>\n' >&2
+    exit 1
+  fi
+
+  # INV-3: the verb never bootstraps — the boot chain owns mise's presence.
+  if ! command -v mise >/dev/null 2>&1; then
+    printf 'install+: mise is not on PATH — the boot chain owns it.\n' >&2
+    printf '          login shell: cd/prompt serves it.\n' >&2
+    printf '          probe subshell: eval "$(mise activate bash)" first.\n' >&2
+    exit 1
+  fi
+
+  # --- the registry: the catalog (fetched once, reused for every cell) ---
+  local registry
+  registry=$(mise registry 2>/dev/null || true)
+  INSTALL_REGISTRY="$registry"
+  INSTALL_REGISTRY_NAMES=$(printf '%s\n' "$registry" | cut -d' ' -f1 | grep -v '^$' || true)
+
+  local exact_line matches n g
+  exact_line=$(printf '%s\n' "$registry" | awk -v q="$name" '$1 == q')
+  # ONE measure for cell 5 (F3): the full-line grep IS both the match list and
+  # the count — the number that routes the cell is the number the message
+  # prints. Full-line, not name-contains: backends count, so `grep azure`
+  # finds 5 (the Code Map's recorded fact; the frozen row's "~5") — while
+  # node stays 1 (its record path, V2) and helm stays >1 (its clash, V7).
+  matches=$(printf '%s\n' "$registry" | grep -F -- "$name" || true)
+  n=$(printf '%s\n' "$matches" | grep -c . || true)
+
+  local script_name="${name//-/_}"
+  local script_exact="${BINDIR}/install_${script_name}"
+  local has_script_exact=0 has_script_glob=0
+  if [[ -e "$script_exact" ]]; then has_script_exact=1; fi
+  for g in "${BINDIR}"/install_"${script_name}"*; do
+    if [[ -e "$g" ]]; then has_script_glob=1; break; fi
+  done
+
+  # -C <dir>: chdir, tar/git style — the config location is a user parameter.
+  if [[ -n "$chdir" ]]; then
+    mkdir -p "$chdir"
+    cd "$chdir"
+  fi
+
+  # --- five-cell routing (inform, never decide) ---
+
+  # registry: selector — the registry side, forced, whatever else exists.
+  if [[ -n "$forced" ]]; then
+    if [[ -z "$exact_line" ]]; then
+      printf 'install+: registry:%s — "%s" is not in the mise registry; nothing recorded.\n' "$name" "$name" >&2
+      exit 1
+    fi
+    __install+_record "$name" "$version"
+    exit 0
+  fi
+
+  if (( has_script_exact )); then
+    if [[ -n "$exact_line" ]]; then
+      if (( n > 1 )); then
+        # Cell 3 (clash): the registry AND the script each resolve the name —
+        # two truths; never guess between them. Show both, stop.
+        printf 'install+: "%s" resolves two ways — the verb will not choose for you:\n' "$name" >&2
+        printf '    script side:     install_%s   (the legacy script keeps its natural name)\n' "$script_name" >&2
+        printf '    registry side:   install+ registry:%s\n' "$name" >&2
+        printf 'install+: nothing recorded.\n' >&2
+        exit 1
+      fi
+      # The registry name is unambiguous: the registry is the catalog — record
+      # (this is node's path: install_node may still exist, but the name means
+      # one registry tool, and hybrid recording keeps the intent).
+      __install+_record "$name" "$version"
+      exit 0
+    fi
+    # Cell 2 (transfer): exec the script, preserving version-argument muscle
+    # memory — the script's $1 is the version, as in the old world. Pin `_`
+    # for the child: `_` is exported and the exec'd child inherits it
+    # verbatim, so a plain exec would leave it pointing at the parent and the
+    # child's house tail would take its SOURCE branch (listing functions)
+    # instead of running the installer.
+    _="$script_exact" exec "$script_exact" ${version:+"$version"} "$@"
+  fi
+
+  if [[ -n "$exact_line" ]]; then
+    if (( has_script_glob )) && (( n > 1 )); then
+      # Cell 5, sibling form: the name IS one registry entry AND a legacy
+      # sibling script lives under an extension of it (azure / install_azure_cli)
+      # AND the string matches further entries — list the matches; the user
+      # picks a specific name. The why-clause names THIS ambiguity (F2); the
+      # printed count is the match list's own line count (F3).
+      local backend
+      backend=$(printf '%s\n' "$exact_line" | awk '{$1 = ""; sub(/^ +/, ""); print}')
+      __install+_list "$name" "$matches" \
+        "it IS one registry name (${backend:-?}), yet install_${script_name}* scripts live in bin/ too"
+      exit 1
+    fi
+    # Cell 1 (registry path): kubectl's path — no per-tool branch anywhere.
+    __install+_record "$name" "$version"
+    exit 0
+  fi
+
+  if [[ -n "$matches" ]]; then
+    # Cell 5: ambiguity grep — list the matches with backends; stop.
+    __install+_list "$name" "$matches" "it is not one registry name"
+    exit 1
+  fi
+
+  # Cell 4: fuzzy miss — similar-name info; stop; never decide.
+  __install+_fuzzy_info "$name"
+  exit 1
+}
+
+
+if [ $_ != $0 ]; then
+  # echo "Script is being sourced: list all functions"
+  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
+else
+  # echo "Script is a subshell: execute last function"
+  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sed 's/()//' | tail -1) "$@"
+fi
