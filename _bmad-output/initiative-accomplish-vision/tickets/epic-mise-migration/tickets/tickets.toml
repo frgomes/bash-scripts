@@ -1,0 +1,49 @@
+# The install+ migration's agreed stories, in build order.
+# Re-cut 2026-12-23 from the brainstorm (brainstorm-mise-provisioning-shape):
+# the pilot owns the VERB; the batches are validation corpora installed THROUGH it.
+# The shared verb lane orders the stories, each after the previous (epic Decision).
+
+[[entry]]
+id = 1
+type = "story"
+title = "The install+ verb pilot: registry discovery, ladder, hybrid recording — kubectl first"
+description = "install+ exists as the sole install interface — registry discovery, -C chdir, registry: clash selector, ambiguity grep, transfer control, fuzzy-miss info — and kubectl installs as the registry-path proof; install_kubectl retires and T5.3 verifies the mise-installed kubectl. The maintainer runs the harness's cold-user re-pass as rose (INV-1)."
+verify = "install+ kubectl resolves via the registry path and records into the CWD (or -C-directed) mise.toml; all five cells behave per the recorded map; install_kubectl is gone from bin/ (T7.1's count drops accordingly); T5.3 passes against the mise shim; the harness re-passes light and heavy from the root copy."
+covers = ["REQ-01", "REQ-02", "REQ-03", "REQ-04", "REQ-05"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_kubectl", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md", "_bmad-output/initiative-accomplish-vision/brainstorm-mise-provisioning-shape/brainstorm-mise-provisioning-shape.md"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "The plain batch: fourteen bucket-① scripts and gron install through install+; their installers retire"
+description = "The 14 remaining bucket-① scripts (install_node among them) and gron install through install+ — the verb's registry path at scale — their install scripts retire, and install_data_tools no longer installs gron; the file's retirement belongs to epic-sanctioned-expedients. The harness re-passes light and heavy (INV-1)."
+verify = "Each of the 14 tools and gron resolves via a mise shim installed through install+; their install_* scripts are gone; install_data_tools carries no gron; T7.1's count drops accordingly; the harness re-passes."
+covers = ["REQ-06", "REQ-07"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_data_tools", "bin/install_node", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "The alias batch and closing state: four tools via install+; all 20 resolve; cold boot delivers"
+description = "azure-cli, databricks-cli, haskell, and android-sdk install through install+ under registry discovery — the registry IS the mapping — their scripts retire, all 20 migrated tools resolve via mise shims, and the boot chain becomes a second caller of the verb's mechanism so a stranger's cold boot delivers. The harness re-passes light and heavy (INV-1)."
+verify = "azure-cli, databricks-cli, ghc, and android-sdk resolve via mise shims; the four scripts are gone (T7.1's count drops accordingly); all 20 migrated tools resolve; the cold-boot caller path is proven; the harness re-passes."
+covers = ["REQ-08", "REQ-09", "REQ-10"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_azure_cli", "bin/install_databricks_cli", "bin/install_haskell", "bin/install_android_sdk_tools.sh", "direnv+mise.sh", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = [2]
+hitl = true
+risk = "medium"
+refine = true

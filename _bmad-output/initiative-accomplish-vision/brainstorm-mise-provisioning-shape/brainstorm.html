@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>install+ · the shape of a verb — a brainstorm keepsake</title>
+<style>
+/* ============================================================
+   install+ — the keepsake
+   One session. Two voices. A toolbox that learned to ask.
+   Everything below is self-contained: no fonts, no CDNs, no JS libraries.
+   ============================================================ */
+
+:root{
+  --ink:        #14161c;   /* the workbench dark            */
+  --ink-2:      #1b1e26;
+  --ink-3:      #232733;
+  --paper:      #e9e4d8;   /* warm off-white, ledger paper  */
+  --paper-dim:  #b9b4a7;
+  --amber:      #f2b64e;   /* THE USER — hands on keys      */
+  --amber-dim:  #8a6a2e;
+  --amber-glow: rgba(242,182,78,.14);
+  --cyan:       #6fd7d2;   /* THE COACH — facilitator sparks*/
+  --cyan-dim:   #3a6f6d;
+  --cyan-glow:  rgba(111,215,210,.12);
+  --rust:       #c96f4a;   /* rot, legacy, warnings         */
+  --rust-dim:   #7c4a35;
+  --moss:       #9fbf6a;   /* settled cells, growth         */
+  --line:       #3a3f4d;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+
+html{ scroll-behavior:smooth; }
+
+body{
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(242,182,78,.06), transparent 60%),
+    radial-gradient(900px 500px at 10% 30%, rgba(111,215,210,.05), transparent 60%),
+    var(--ink);
+  color:var(--paper);
+  font-family:var(--serif);
+  line-height:1.6;
+  overflow-x:hidden;
+}
+
+/* faint blueprint grid over everything, like graph paper under a workbench */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(233,228,216,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(233,228,216,.025) 1px, transparent 1px);
+  background-size:34px 34px;
+  pointer-events:none;
+  z-index:0;
+}
+
+main{ position:relative; z-index:1; }
+
+/* ---------- shared type ---------- */
+
+.kicker{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+}
+.kicker .num{ color:var(--amber); margin-right:.6em; }
+
+h2{
+  font-family:var(--mono);
+  font-weight:600;
+  font-size:clamp(1.5rem, 3.4vw, 2.3rem);
+  letter-spacing:-.01em;
+  margin:.5em 0 .9em;
+  line-height:1.2;
+}
+h2 .glyph{ color:var(--amber); }
+
+p{ max-width:62ch; }
+p + p{ margin-top:.8em; }
+
+em{ color:var(--paper); font-style:italic; }
+strong{ color:var(--paper); font-weight:700; }
+
+.dim{ color:var(--paper-dim); }
+
+code, .code{
+  font-family:var(--mono);
+  font-size:.88em;
+  color:var(--amber);
+  background:rgba(242,182,78,.08);
+  border:1px solid rgba(242,182,78,.18);
+  border-radius:4px;
+  padding:.08em .38em;
+  white-space:nowrap;
+}
+
+/* ---------- attribution chips ---------- */
+
+.who{
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  border-radius:3px;
+  padding:.14em .5em;
+  border:1px solid;
+  display:inline-block;
+  vertical-align:middle;
+  white-space:nowrap;
+}
+.who.user{ color:var(--amber); border-color:rgba(242,182,78,.45); background:var(--amber-glow); }
+.who.coach{ color:var(--cyan); border-color:rgba(111,215,210,.45); background:var(--cyan-glow); }
+
+/* ---------- quote blocks ---------- */
+
+blockquote{
+  border-left:3px solid var(--line);
+  padding:.35em 0 .35em 1.1em;
+  margin:1.2em 0;
+  max-width:62ch;
+  color:var(--paper);
+}
+blockquote.user{ border-left-color:var(--amber); background:linear-gradient(90deg, var(--amber-glow), transparent 70%); }
+blockquote.coach{ border-left-color:var(--cyan); background:linear-gradient(90deg, var(--cyan-glow), transparent 70%); }
+blockquote .attr{
+  display:block;
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-top:.5em;
+}
+blockquote.user .attr{ color:var(--amber); }
+blockquote.coach .attr{ color:var(--cyan); }
+
+/* ---------- terminal lines ---------- */
+
+.term{
+  font-family:var(--mono);
+  background:var(--ink-2);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:1em 1.2em;
+  box-shadow:0 8px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(233,228,216,.05);
+  overflow-x:auto;
+}
+.term .prompt{ color:var(--moss); user-select:none; }
+.term .cmd{ color:var(--paper); }
+.term .out{ color:var(--paper-dim); }
+.term .hl{ color:var(--amber); }
+.term .cyc{ color:var(--cyan); }
+.term .rust{ color:var(--rust); }
+
+.cursor{
+  display:inline-block;
+  width:.55em; height:1.05em;
+  background:var(--amber);
+  vertical-align:text-bottom;
+  animation:blink 1.1s steps(1) infinite;
+}
+@keyframes blink{ 50%{ opacity:0; } }
+
+/* ---------- section scaffolding ---------- */
+
+section{
+  padding:5.5rem clamp(1.2rem, 6vw, 5rem);
+  max-width:1080px;
+  margin:0 auto;
+}
+
+section.wide{ max-width:1200px; }
+
+.reveal{
+  opacity:0;
+  transform:translateY(26px);
+  transition:opacity .8s ease, transform .8s ease;
+}
+.reveal.on{ opacity:1; transform:none; }
+
+.rule{
+  border:none;
+  border-top:1px dashed var(--line);
+  margin:0 clamp(1.2rem, 6vw, 5rem);
+  max-width:1080px;
+  margin-left:auto; margin-right:auto;
+}
+
+/* ============================================================
+   COVER
+   ============================================================ */
+
+#cover{
+  min-height:92vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  position:relative;
+}
+
+#cover .toolbox{
+  font-family:var(--mono);
+  font-size:.78rem;
+  line-height:1.35;
+  color:var(--amber-dim);
+  white-space:pre;
+  margin-bottom:2.2rem;
+  letter-spacing:0;
+}
+
+#cover h1{
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:clamp(3.2rem, 11vw, 7.5rem);
+  letter-spacing:-.03em;
+  line-height:1;
+  color:var(--paper);
+}
+#cover h1 .plus{ color:var(--amber); }
+
+#cover .tagline{
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:clamp(1.1rem, 2.4vw, 1.5rem);
+  color:var(--paper-dim);
+  margin-top:1.4rem;
+  max-width:52ch;
+}
+
+#cover .meta{
+  font-family:var(--mono);
+  font-size:.75rem;
+  color:var(--paper-dim);
+  margin-top:3rem;
+  display:flex;
+  flex-wrap:wrap;
+  gap:1.4em;
+}
+#cover .meta b{ color:var(--paper); font-weight:600; }
+#cover .meta .done{ color:var(--moss); }
+
+#cover .legend{
+  margin-top:2.4rem;
+  display:flex;
+  gap:1.2em;
+  flex-wrap:wrap;
+  font-size:.8rem;
+  color:var(--paper-dim);
+  align-items:center;
+}
+
+.scrollhint{
+  position:absolute;
+  bottom:2rem;
+  left:clamp(1.2rem, 6vw, 5rem);
+  font-family:var(--mono);
+  font-size:.7rem;
+  color:var(--paper-dim);
+  letter-spacing:.2em;
+  text-transform:uppercase;
+}
+.scrollhint .cursor{ width:.5em; height:.9em; background:var(--paper-dim); }
+
+/* ============================================================
+   I · THE ANCHOR
+   ============================================================ */
+
+#anchor .bigterm{
+  font-family:var(--mono);
+  font-size:clamp(1.6rem, 5vw, 3.2rem);
+  color:var(--paper);
+  margin:1.4em 0 .6em;
+}
+#anchor .bigterm .prompt{ color:var(--moss); }
+#anchor .bigterm .typed{ color:var(--amber); border-bottom:2px solid var(--amber); }
+
+#anchor .hand{
+  font-family:var(--mono);
+  font-size:.85rem;
+  color:var(--paper-dim);
+}
+
+#anchor .versus{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  gap:1.2rem;
+  align-items:stretch;
+  margin-top:2.6rem;
+}
+#anchor .era{
+  background:var(--ink-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:1.4rem;
+}
+#anchor .era h3{
+  font-family:var(--mono);
+  font-size:.8rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  margin-bottom:.8em;
+}
+#anchor .era.past h3{ color:var(--rust); }
+#anchor .era.now h3{ color:var(--moss); }
+#anchor .mid{
+  display:flex; align-items:center;
+  font-family:var(--mono);
+  color:var(--amber);
+  font-size:1.6rem;
+}
+@media (max-width:760px){
+  #anchor .versus{ grid-template-columns:1fr; }
+  #anchor .mid{ justify-content:center; transform:rotate(90deg); }
+}
+
+/* ============================================================
+   II · THE CONSTRAINT MAP
+   ============================================================ */
+
+#constraints .map{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+  gap:1.1rem;
+  margin-top:2rem;
+}
+
+.constraint{
+  position:relative;
+  background:var(--ink-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:1.2rem 1.2rem 1.3rem;
+  overflow:hidden;
+}
+.constraint .tag{
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+  display:flex;
+  justify-content:space-between;
+  gap:.6em;
+}
+.constraint .tag .kind-real{ color:var(--moss); }
+.constraint .tag .kind-imag{ color:var(--rust); }
+.constraint h3{
+  font-family:var(--mono);
+  font-size:.95rem;
+  margin:.7em 0 .5em;
+  color:var(--paper);
+}
+.constraint p{ font-size:.9rem; color:var(--paper-dim); }
+
+.constraint .attack{
+  margin-top:.9em;
+  display:flex;
+  gap:.5em;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.constraint .attack .verb{
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  padding:.18em .55em;
+  border-radius:3px;
+  border:1px solid;
+}
+.verb.dissolve{ color:var(--cyan); border-color:rgba(111,215,210,.5); }
+.verb.route{ color:var(--amber); border-color:rgba(242,182,78,.5); }
+.verb.asset{ color:var(--moss); border-color:rgba(159,191,106,.5); }
+.constraint .attack .result{ font-size:.82rem; color:var(--paper-dim); font-style:italic; }
+
+/* the attack line: a diagonal slash across attacked cards */
+.constraint.attacked::after{
+  content:"";
+  position:absolute;
+  top:-10%; left:-10%;
+  width:140%; height:1px;
+  background:linear-gradient(90deg, transparent, var(--rust), transparent);
+  transform-origin:left center;
+  transform:rotate(8deg);
+  opacity:.5;
+}
+
+/* ============================================================
+   III · THE REFRAME — driver / decider split
+   ============================================================ */
+
+#reframe .split{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1.2rem;
+  margin:2.4rem 0;
+}
+@media (max-width:760px){ #reframe .split{ grid-template-columns:1fr; } }
+
+#reframe .mode{
+  border-radius:12px;
+  padding:1.5rem;
+  border:1px solid var(--line);
+  background:var(--ink-2);
+  position:relative;
+}
+#reframe .mode h3{
+  font-family:var(--mono);
+  font-size:.78rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  margin-bottom:1em;
+}
+#reframe .mode.old h3{ color:var(--rust); }
+#reframe .mode.new h3{ color:var(--moss); }
+
+.role{
+  font-family:var(--mono);
+  font-size:.85rem;
+  display:flex;
+  align-items:center;
+  gap:.7em;
+  padding:.5em .7em;
+  border-radius:6px;
+  margin-bottom:.5em;
+  background:var(--ink-3);
+  border:1px solid var(--line);
+}
+.role .actor{
+  font-size:.62rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  padding:.15em .5em;
+  border-radius:3px;
+  border:1px solid;
+  flex-shrink:0;
+}
+.actor.user{ color:var(--amber); border-color:rgba(242,182,78,.5); }
+.actor.maint{ color:var(--rust); border-color:rgba(201,111,74,.5); }
+
+#reframe .mode.old .role.decide{ opacity:.85; }
+#reframe .mode.old .role.decide .what{ text-decoration:line-through; text-decoration-color:var(--rust); }
+
+#reframe .seam{
+  font-family:var(--mono);
+  text-align:center;
+  color:var(--amber);
+  letter-spacing:.3em;
+  font-size:.8rem;
+  margin:-.4rem 0 1.6rem;
+  text-transform:uppercase;
+}
+@media (max-width:760px){ #reframe .seam{ transform:none; } }
+
+/* ============================================================
+   IV · THE EXISTING HOOK — x-ray of the old script
+   ============================================================ */
+
+#hook .xray{ margin:2rem 0; }
+#hook .xray .term{ font-size:.9rem; line-height:1.8; }
+#hook .xray .found{
+  background:rgba(242,182,78,.12);
+  outline:1px solid rgba(242,182,78,.4);
+  border-radius:3px;
+  padding:0 .2em;
+}
+#hook .xray .baked{
+  background:rgba(201,111,74,.12);
+  outline:1px dashed rgba(201,111,74,.5);
+  border-radius:3px;
+  padding:0 .2em;
+  color:var(--rust);
+}
+#hook .verdicts{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1rem;
+  margin-top:1.6rem;
+}
+@media (max-width:640px){ #hook .verdicts{ grid-template-columns:1fr; } }
+#hook .verdict{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:1.1rem 1.2rem;
+  background:var(--ink-2);
+}
+#hook .verdict h4{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:.5em;
+}
+#hook .verdict.good h4{ color:var(--moss); }
+#hook .verdict.bad h4{ color:var(--rust); }
+#hook .verdict p{ font-size:.9rem; color:var(--paper-dim); }
+
+/* ============================================================
+   V · THE VERSION LADDER
+   ============================================================ */
+
+#ladder .stage{
+  display:grid;
+  grid-template-columns:minmax(260px, 420px) 1fr;
+  gap:2.5rem;
+  align-items:start;
+  margin-top:2rem;
+}
+@media (max-width:820px){ #ladder .stage{ grid-template-columns:1fr; } }
+
+.ladder{
+  position:relative;
+  padding:1.4rem 0 1.4rem 3.2rem;
+}
+.ladder::before{ /* the spine */
+  content:"";
+  position:absolute;
+  left:1.1rem; top:0; bottom:0;
+  width:2px;
+  background:linear-gradient(var(--moss), var(--cyan), var(--amber-dim));
+}
+.rung{
+  position:relative;
+  background:var(--ink-2);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:.9rem 1.1rem;
+  margin-bottom:.9rem;
+}
+.rung::before{ /* the peg */
+  content:"";
+  position:absolute;
+  left:-2.45rem; top:50%;
+  width:14px; height:14px;
+  transform:translateY(-50%);
+  border-radius:3px;
+  background:var(--ink);
+  border:2px solid var(--moss);
+}
+.rung:nth-child(2)::before{ border-color:var(--cyan); }
+.rung:nth-child(3)::before{ border-color:var(--amber); }
+.rung .term-name{
+  font-family:var(--mono);
+  color:var(--paper);
+  font-size:1rem;
+}
+.rung .term-name b{ color:var(--moss); font-weight:700; }
+.rung:nth-child(2) .term-name b{ color:var(--cyan); }
+.rung:nth-child(3) .term-name b{ color:var(--amber); }
+.rung p{ font-size:.85rem; color:var(--paper-dim); margin-top:.3em; }
+.rung .fallback{
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--rust);
+  display:block;
+  margin-top:.5em;
+}
+
+#ladder .notes h3{
+  font-family:var(--mono);
+  font-size:.8rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--cyan);
+  margin-bottom:.6em;
+}
+#ladder .notes .note{
+  border-left:2px solid var(--cyan-dim);
+  padding-left:1em;
+  margin-bottom:1.4em;
+  font-size:.95rem;
+}
+#ladder .outrank{
+  border:1px dashed var(--amber);
+  border-radius:10px;
+  padding:1rem 1.2rem;
+  background:var(--amber-glow);
+  font-size:.95rem;
+}
+#ladder .outrank .lab{
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--amber);
+  display:block;
+  margin-bottom:.4em;
+}
+
+/* ============================================================
+   VI · THE HYBRID LEDGER
+   ============================================================ */
+
+#ledger .paper{
+  background:var(--paper);
+  color:#2a2620;
+  border-radius:10px;
+  padding:1.8rem 2rem;
+  margin:2rem 0;
+  background-image:repeating-linear-gradient(
+    transparent, transparent 2.05em,
+    rgba(42,38,32,.14) 2.05em, rgba(42,38,32,.14) calc(2.05em + 1px));
+  box-shadow:0 12px 40px rgba(0,0,0,.4);
+  position:relative;
+  overflow:hidden;
+}
+#ledger .paper::before{ /* the red margin line of a ledger */
+  content:"";
+  position:absolute;
+  top:0; bottom:0; left:3.2rem;
+  width:1px;
+  background:rgba(201,111,74,.55);
+}
+#ledger .paper .row{
+  display:grid;
+  grid-template-columns:2.6rem 1fr auto;
+  align-items:center;
+  min-height:2.05em;
+  font-family:var(--mono);
+  font-size:.9rem;
+  gap:.6em;
+}
+#ledger .paper .row .no{ color:rgba(42,38,32,.4); font-size:.72rem; text-align:right; }
+#ledger .paper .row .what{ color:#2a2620; }
+#ledger .paper .row .what .k{ font-weight:700; }
+#ledger .paper .row .kind{
+  font-size:.62rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  padding:.15em .5em;
+  border-radius:3px;
+  border:1px solid;
+}
+#ledger .row.channel .kind{ color:#3f6f3a; border-color:#3f6f3a; }
+#ledger .row.pin .kind{ color:#8a4b2c; border-color:#8a4b2c; }
+#ledger .row.comment{ color:rgba(42,38,32,.55); font-style:italic; font-family:var(--serif); font-size:.85rem; }
+#ledger .paper .caption{
+  margin-top:1.2em;
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:.9rem;
+  color:#5a5346;
+  border-top:1px solid rgba(42,38,32,.2);
+  padding-top:.8em;
+}
+
+#ledger .why{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1rem;
+  margin-top:1.6rem;
+}
+@media (max-width:680px){ #ledger .why{ grid-template-columns:1fr; } }
+#ledger .why .side{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:1.2rem;
+  background:var(--ink-2);
+}
+#ledger .why .side h4{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:.6em;
+}
+#ledger .why .side.fresh h4{ color:var(--moss); }
+#ledger .why .side.dev h4{ color:var(--rust); }
+#ledger .why .side p{ font-size:.9rem; color:var(--paper-dim); }
+
+/* ============================================================
+   VII · THE CRICTL BREAKTHROUGH
+   ============================================================ */
+
+#registry .bigidea{
+  text-align:center;
+  margin:2.5rem 0;
+}
+#registry .bigidea .line{
+  font-family:var(--mono);
+  font-size:clamp(1.2rem, 3.6vw, 2.1rem);
+  color:var(--paper);
+  line-height:1.5;
+}
+#registry .bigidea .line .you{ color:var(--amber); }
+#registry .bigidea .line .them{ color:var(--cyan); }
+#registry .bigidea .sub{
+  font-family:var(--serif);
+  font-style:italic;
+  color:var(--paper-dim);
+  margin-top:.8em;
+  max-width:52ch;
+  margin-left:auto; margin-right:auto;
+}
+
+#registry .flow{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:0;
+  margin:2.4rem 0;
+  align-items:stretch;
+}
+@media (max-width:820px){ #registry .flow{ grid-template-columns:1fr; } }
+#registry .step{
+  background:var(--ink-2);
+  border:1px solid var(--line);
+  padding:1.2rem 1rem;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:.5em;
+}
+#registry .step:first-child{ border-radius:10px 0 0 10px; }
+#registry .step:last-child{ border-radius:0 10px 10px 0; }
+@media (max-width:820px){
+  #registry .step{ border-radius:10px !important; }
+}
+#registry .step .n{
+  font-family:var(--mono);
+  font-size:.66rem;
+  color:var(--cyan);
+  letter-spacing:.16em;
+}
+#registry .step h4{
+  font-family:var(--mono);
+  font-size:.9rem;
+  color:var(--paper);
+}
+#registry .step p{ font-size:.82rem; color:var(--paper-dim); }
+#registry .step::after{ /* the arrow between steps */
+  content:"→";
+  position:absolute;
+  right:-.62em; top:50%;
+  transform:translateY(-50%);
+  color:var(--amber);
+  font-family:var(--mono);
+  font-size:1.1rem;
+  z-index:2;
+  background:var(--ink);
+  border-radius:50%;
+  line-height:1;
+  padding:.15em;
+}
+#registry .step:last-child::after{ content:none; }
+@media (max-width:820px){ #registry .step::after{ content:"↓"; right:auto; left:50%; top:auto; bottom:-.75em; transform:translateX(-50%); } }
+
+#registry .dissolves{
+  display:flex;
+  gap:.8em;
+  flex-wrap:wrap;
+  margin-top:1.4rem;
+}
+#registry .dissolves .chip{
+  font-family:var(--mono);
+  font-size:.75rem;
+  border:1px dashed var(--moss);
+  color:var(--moss);
+  border-radius:20px;
+  padding:.35em .9em;
+}
+
+/* ============================================================
+   VIII · AMBIGUITY & THE CLASH CONTRACT
+   ============================================================ */
+
+#clash .duo{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1.6rem;
+  margin-top:2rem;
+}
+@media (max-width:820px){ #clash .duo{ grid-template-columns:1fr; } }
+
+#clash .panel h3{
+  font-family:var(--mono);
+  font-size:.8rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:1em;
+}
+#clash .panel.left h3{ color:var(--cyan); }
+#clash .panel.right h3{ color:var(--amber); }
+
+#clash .greplist{ margin:.9rem 0; }
+#clash .greplist .out{ line-height:1.9; }
+
+#clash .stopcard{
+  border:1px solid var(--rust);
+  border-radius:10px;
+  background:linear-gradient(180deg, rgba(201,111,74,.08), transparent);
+  padding:1.3rem;
+  margin-top:1rem;
+}
+#clash .stopcard .warn{
+  font-family:var(--mono);
+  font-size:.8rem;
+  color:var(--rust);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+#clash .paths{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:.8rem;
+  margin:1rem 0;
+}
+@media (max-width:480px){ #clash .paths{ grid-template-columns:1fr; } }
+#clash .paths .path{
+  background:var(--ink-3);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:.8rem;
+  font-family:var(--mono);
+  font-size:.82rem;
+}
+#clash .paths .path .lab{
+  display:block;
+  font-size:.62rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+  margin-bottom:.5em;
+}
+#clash .paths .path.script{ border-left:3px solid var(--rust); }
+#clash .paths .path.reg{ border-left:3px solid var(--cyan); }
+#clash .stopcard .rule{
+  font-size:.88rem;
+  color:var(--paper-dim);
+  font-style:italic;
+}
+#clash .radar{
+  margin-top:1.2rem;
+  border-top:1px dashed var(--line);
+  padding-top:1rem;
+  font-size:.9rem;
+}
+#clash .radar .lab{
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--moss);
+  display:block;
+  margin-bottom:.4em;
+}
+
+/* ============================================================
+   IX · THE NAME
+   ============================================================ */
+
+#name .candidates{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));
+  gap:.9rem;
+  margin:2rem 0;
+}
+#name .cand{
+  background:var(--ink-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:1rem 1.1rem;
+  position:relative;
+}
+#name .cand .nm{
+  font-family:var(--mono);
+  font-size:1.05rem;
+  color:var(--paper);
+}
+#name .cand p{ font-size:.82rem; color:var(--paper-dim); margin-top:.4em; }
+#name .cand .verdict{
+  font-family:var(--mono);
+  font-size:.62rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin-top:.7em;
+  display:inline-block;
+}
+#name .cand.lost .verdict{ color:var(--rust); }
+#name .cand.winner{
+  border-color:var(--amber);
+  background:linear-gradient(180deg, var(--amber-glow), var(--ink-2) 70%);
+  box-shadow:0 0 40px rgba(242,182,78,.12);
+}
+#name .cand.winner .nm{ color:var(--amber); }
+#name .cand.winner .verdict{ color:var(--moss); }
+#name .cand.winner::after{
+  content:"✦ chosen";
+  position:absolute;
+  top:.7rem; right:.9rem;
+  font-family:var(--mono);
+  font-size:.62rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--moss);
+}
+
+#name .house{
+  display:flex;
+  gap:.8em;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:1.6rem 0;
+  font-family:var(--mono);
+}
+#name .house .conv{
+  border:1px solid var(--line);
+  background:var(--ink-2);
+  border-radius:6px;
+  padding:.5em .9em;
+  color:var(--paper-dim);
+  font-size:.85rem;
+}
+#name .house .conv b{ color:var(--amber); }
+#name .house .arrow{ color:var(--paper-dim); }
+
+#name .sole{
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--ink-2);
+  padding:1.4rem;
+  margin-top:1.6rem;
+}
+#name .sole h3{
+  font-family:var(--mono);
+  font-size:.78rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--moss);
+  margin-bottom:.8em;
+}
+
+/* ============================================================
+   X · THE LONG LINE — tar 1979 → git 2005 → install+ 2026
+   ============================================================ */
+
+#timeline .rail{
+  position:relative;
+  margin:3.4rem 0 1.4rem;
+  height:2px;
+  background:linear-gradient(90deg, var(--rust-dim), var(--line), var(--amber));
+}
+#timeline .stops{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:1rem;
+}
+@media (max-width:680px){
+  #timeline .stops{ grid-template-columns:1fr; }
+  #timeline .rail{ display:none; }
+}
+#timeline .stop{ position:relative; padding-top:1.6rem; }
+#timeline .stop::before{
+  content:"";
+  position:absolute;
+  top:-.45rem; left:0;
+  width:14px; height:14px;
+  border-radius:50%;
+  background:var(--ink);
+  border:2px solid var(--paper-dim);
+}
+#timeline .stop:nth-child(1)::before{ border-color:var(--rust); }
+#timeline .stop:nth-child(2)::before{ border-color:var(--cyan); }
+#timeline .stop:nth-child(3)::before{ border-color:var(--amber); }
+#timeline .stop .yr{
+  font-family:var(--mono);
+  font-size:1.6rem;
+  color:var(--paper);
+  line-height:1;
+}
+#timeline .stop .nm{
+  font-family:var(--mono);
+  font-size:.8rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+  margin:.5em 0;
+}
+#timeline .stop p{ font-size:.88rem; color:var(--paper-dim); }
+@media (max-width:680px){ #timeline .stop::before{ display:none; } #timeline .stop{ padding-top:0; } }
+
+#timeline .lesson{
+  margin-top:2.4rem;
+  text-align:center;
+}
+#timeline .lesson .big{
+  font-family:var(--mono);
+  font-size:clamp(1rem, 2.6vw, 1.5rem);
+  color:var(--paper);
+}
+#timeline .lesson .big .gold{ color:var(--amber); }
+
+/* ============================================================
+   XI · THE FIVE-CELL SCENARIO MAP
+   ============================================================ */
+
+#scenarios .grid5{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+  gap:1rem;
+  margin-top:2.2rem;
+}
+
+.cell5{
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--ink-2);
+  padding:1.3rem 1.3rem 1.4rem;
+  position:relative;
+  transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.cell5:hover{
+  transform:translateY(-4px);
+  border-color:var(--moss);
+  box-shadow:0 14px 34px rgba(0,0,0,.4);
+}
+.cell5 .cellno{
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.16em;
+  color:var(--paper-dim);
+  display:flex;
+  justify-content:space-between;
+}
+.cell5 .cellno .state{ color:var(--moss); }
+.cell5 .cond{
+  font-family:var(--mono);
+  font-size:.95rem;
+  color:var(--paper);
+  margin:.8em 0;
+}
+.cell5 .cond .q{ color:var(--paper-dim); }
+.cell5 .resp{
+  font-size:.88rem;
+  color:var(--paper-dim);
+  border-top:1px dashed var(--line);
+  padding-top:.8em;
+}
+.cell5 .resp .verb5{
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--moss);
+  border:1px solid rgba(159,191,106,.5);
+  border-radius:3px;
+  padding:.14em .5em;
+  display:inline-block;
+  margin-bottom:.6em;
+}
+.cell5.ambig{ border-left:3px solid var(--cyan); }
+.cell5.clash{ border-left:3px solid var(--rust); }
+.cell5.script{ border-left:3px solid var(--amber); }
+.cell5.miss{ border-left:3px solid var(--paper-dim); }
+.cell5.reg{ border-left:3px solid var(--moss); }
+
+#scenarios .complete{
+  margin-top:2rem;
+  font-family:var(--mono);
+  font-size:.8rem;
+  color:var(--moss);
+  letter-spacing:.1em;
+}
+
+/* ============================================================
+   XII · THE ROTTING PIN — evidence
+   ============================================================ */
+
+#rot .scene{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1.6rem;
+  margin:2.4rem 0;
+  align-items:stretch;
+}
+@media (max-width:680px){ #rot .scene{ grid-template-columns:1fr; } }
+
+#rot .relic{
+  background:var(--ink-2);
+  border:1px solid var(--rust-dim);
+  border-radius:10px;
+  padding:1.4rem;
+  font-family:var(--mono);
+  position:relative;
+  overflow:hidden;
+}
+#rot .relic::after{ /* mildew spots */
+  content:"";
+  position:absolute; inset:0;
+  background:
+    radial-gradient(60px 40px at 85% 20%, rgba(201,111,74,.10), transparent 70%),
+    radial-gradient(80px 50px at 15% 90%, rgba(201,111,74,.08), transparent 70%);
+  pointer-events:none;
+}
+#rot .relic .lab{
+  font-size:.64rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--rust);
+  display:block;
+  margin-bottom:.8em;
+}
+#rot .relic .stale{
+  font-size:1.5rem;
+  color:var(--rust);
+  text-decoration:line-through;
+  text-decoration-thickness:2px;
+  filter:blur(.4px);
+  opacity:.85;
+}
+#rot .relic .fresh{
+  font-size:1.5rem;
+  color:var(--moss);
+}
+#rot .relic .fresh .live{ animation:pulse 2.4s ease-in-out infinite; }
+@keyframes pulse{ 50%{ text-shadow:0 0 14px rgba(159,191,106,.6); } }
+#rot .relic p{
+  font-family:var(--serif);
+  font-size:.88rem;
+  color:var(--paper-dim);
+  margin-top:.9em;
+}
+#rot .relic .aged{
+  position:absolute;
+  top:.9rem; right:1rem;
+  font-size:.62rem;
+  color:var(--rust);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  transform:rotate(6deg);
+  border:1px solid var(--rust-dim);
+  padding:.2em .5em;
+  border-radius:3px;
+}
+#rot .proof{
+  text-align:center;
+  font-family:var(--mono);
+  font-size:clamp(.95rem, 2.4vw, 1.3rem);
+  color:var(--paper);
+  margin-top:1rem;
+}
+#rot .proof .gold{ color:var(--amber); }
+
+/* ============================================================
+   XIII · THE PRINCIPLE (full-bleed)
+   ============================================================ */
+
+#principle{
+  max-width:none;
+  padding:8rem clamp(1.2rem, 10vw, 9rem);
+  text-align:center;
+  background:
+    radial-gradient(700px 340px at 50% 50%, var(--amber-glow), transparent 70%);
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+#principle .smallcaps{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.3em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+}
+#principle .creed{
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:clamp(1.6rem, 5.4vw, 3.6rem);
+  line-height:1.3;
+  margin:1.4rem auto;
+  max-width:24ch;
+  color:var(--paper);
+}
+#principle .creed .a{ color:var(--paper-dim); }
+#principle .creed .b{ color:var(--amber); }
+#principle .gloss{
+  font-family:var(--serif);
+  font-style:italic;
+  color:var(--paper-dim);
+  max-width:56ch;
+  margin:0 auto;
+}
+
+/* ============================================================
+   XIV · THE MIRROR — the maintainer's own ideas
+   ============================================================ */
+
+#mirror .hall{
+  columns:2;
+  column-gap:1.2rem;
+  margin-top:2.2rem;
+}
+@media (max-width:820px){ #mirror .hall{ columns:1; } }
+
+#mirror .mirrorcard{
+  break-inside:avoid;
+  background:var(--ink-2);
+  border:1px solid rgba(242,182,78,.3);
+  border-radius:10px;
+  padding:1.2rem 1.3rem;
+  margin-bottom:1.2rem;
+  position:relative;
+}
+#mirror .mirrorcard::before{
+  content:"❝";
+  position:absolute;
+  top:.5rem; right:.9rem;
+  color:var(--amber-dim);
+  font-size:1.2rem;
+}
+#mirror .mirrorcard .src{
+  font-family:var(--mono);
+  font-size:.64rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--amber-dim);
+  display:block;
+  margin-bottom:.6em;
+}
+#mirror .mirrorcard p{
+  font-size:.92rem;
+  color:var(--paper);
+  max-width:none;
+}
+#mirror .mirrorcard p .gold{ color:var(--amber); }
+#mirror .mirrorcard code{ font-size:.8em; }
+
+#mirror .reflection{
+  margin-top:2rem;
+  text-align:center;
+  font-family:var(--serif);
+  font-style:italic;
+  color:var(--paper-dim);
+  font-size:1.05rem;
+}
+#mirror .reflection b{ color:var(--paper); }
+
+/* ============================================================
+   XV · THE SYNTHESIS — climax
+   ============================================================ */
+
+#synthesis{
+  max-width:1100px;
+  padding-bottom:7rem;
+}
+
+#synthesis .servant{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  gap:1.4rem;
+  align-items:center;
+  margin:2.6rem 0;
+}
+@media (max-width:820px){
+  #synthesis .servant{ grid-template-columns:1fr; }
+  #synthesis .servant .converge{ transform:rotate(90deg); justify-content:center; }
+}
+#synthesis .caller{
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--ink-2);
+  padding:1.4rem;
+  text-align:center;
+}
+#synthesis .caller h4{
+  font-family:var(--mono);
+  font-size:.8rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:.7em;
+}
+#synthesis .caller.typed h4{ color:var(--amber); }
+#synthesis .caller.boot h4{ color:var(--cyan); }
+#synthesis .caller p{ font-size:.86rem; color:var(--paper-dim); margin:0 auto; }
+#synthesis .converge{
+  font-family:var(--mono);
+  color:var(--paper-dim);
+  font-size:1.4rem;
+  text-align:center;
+}
+#synthesis .servantcore{
+  text-align:center;
+  margin:1rem 0 3rem;
+}
+#synthesis .servantcore .box{
+  display:inline-block;
+  border:1px solid var(--amber);
+  border-radius:12px;
+  background:linear-gradient(180deg, var(--amber-glow), var(--ink-2));
+  padding:1.6rem 2.6rem;
+  box-shadow:0 0 60px rgba(242,182,78,.15);
+}
+#synthesis .servantcore .box .nm{
+  font-family:var(--mono);
+  font-size:clamp(1.6rem, 4.5vw, 2.6rem);
+  color:var(--amber);
+  font-weight:700;
+}
+#synthesis .servantcore .box .sub{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+  margin-top:.5em;
+}
+#synthesis .downarrow{
+  text-align:center;
+  font-family:var(--mono);
+  color:var(--amber);
+  font-size:1.3rem;
+  margin:.4rem 0 1rem;
+}
+
+#synthesis .hats{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:1rem;
+  margin:1rem 0 1.6rem;
+}
+@media (max-width:760px){ #synthesis .hats{ grid-template-columns:1fr; } }
+#synthesis .hat{
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--ink-2);
+  padding:1.2rem;
+  text-align:center;
+}
+#synthesis .hat .h{
+  font-family:var(--mono);
+  font-size:.88rem;
+  color:var(--cyan);
+  margin-bottom:.5em;
+}
+#synthesis .hat p{ font-size:.82rem; color:var(--paper-dim); margin:0 auto; }
+
+#synthesis .oneprinciple{
+  border-top:1px dashed var(--line);
+  border-bottom:1px dashed var(--line);
+  text-align:center;
+  padding:2rem 1rem;
+  margin:1rem 0 3rem;
+}
+#synthesis .oneprinciple .lab{
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  color:var(--paper-dim);
+}
+#synthesis .oneprinciple .val{
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:clamp(1.2rem, 3.6vw, 2rem);
+  color:var(--paper);
+  margin-top:.6em;
+  line-height:1.4;
+}
+#synthesis .oneprinciple .val .gold{ color:var(--amber); }
+
+#synthesis .coda{
+  text-align:center;
+  max-width:64ch;
+  margin:0 auto;
+}
+#synthesis .coda p{
+  margin:0 auto .9em;
+  color:var(--paper-dim);
+}
+#synthesis .coda p b{ color:var(--paper); }
+#synthesis .coda .signoff{
+  font-family:var(--mono);
+  font-size:.85rem;
+  color:var(--amber);
+  margin-top:2.4rem;
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+
+footer{
+  border-top:1px solid var(--line);
+  padding:2.4rem clamp(1.2rem, 6vw, 5rem) 3.4rem;
+  max-width:1080px;
+  margin:0 auto;
+  font-family:var(--mono);
+  font-size:.72rem;
+  color:var(--paper-dim);
+  display:flex;
+  flex-wrap:wrap;
+  gap:1em 2.4em;
+  justify-content:space-between;
+}
+footer b{ color:var(--paper-dim); font-weight:400; }
+footer .gold{ color:var(--amber); }
+
+::selection{ background:rgba(242,182,78,.3); }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ══════════════════════════ COVER ══════════════════════════ -->
+<section id="cover">
+<pre class="toolbox" aria-hidden="true">
+   ┌─────────────────────────────────────────┐
+   │  ▣ install_azure_cli   ▣ install_firefox│
+   │  ▣ install_golang      ▣ install_node   │
+   │  ▣ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│
+   │  ▣ install+            ← the drawer     │
+   │    that holds them all                  │
+   └─────────────────────────────────────────┘
+</pre>
+  <div class="kicker">a brainstorm keepsake · partner mode</div>
+  <h1>install<span class="plus">+</span><span class="cursor" aria-hidden="true"></span></h1>
+  <p class="tagline">Who drives, and where mise.toml comes from — the night a library maintainer
+  and his facilitator re-shaped a toolbox around the hand that already typed on it.</p>
+
+  <div class="legend">
+    <span><span class="who user">$ by user</span>&nbsp; the maintainer's hands — every typed verb, every verdict</span>
+    <span><span class="who coach">∴ by coach</span>&nbsp; the facilitator's sparks — sharpenings, ladders, forks</span>
+  </div>
+
+  <div class="meta">
+    <span>session <b>mise-provisioning-shape</b></span>
+    <span>opened <b>2026-12-22 20:10</b></span>
+    <span>entries <b>57 attributed</b></span>
+    <span class="done">status <b>complete ✓</b></span>
+  </div>
+
+  <div class="scrollhint">the user drives — scroll <span class="cursor" aria-hidden="true"></span></div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ I · THE ANCHOR ══════════════════════════ -->
+<section id="anchor" class="reveal">
+  <div class="kicker"><span class="num">I</span>the anchor · laid down before anything else</div>
+  <h2><span class="glyph">$</span> The user was always the driver of action.</h2>
+
+  <div class="bigterm"><span class="prompt">$</span> <span class="typed">install_azure_cli</span></div>
+  <div class="hand">↑ typed by hand. no orchestrator, no wizard. a person, reaching for a verb they know.</div>
+
+  <blockquote class="user">
+    In the past the user was the driver of action — firing install_azure_cli by hand.
+    The same must be the case now: <em>user drives, mechanism serves</em>.
+    <span class="attr">— insight by user · the anchor of the whole session</span>
+  </blockquote>
+
+  <p class="dim">Everything that follows is downstream of this sentence. Twenty migrated tools
+  needed a provisioning shape; the shape had to keep the hand on the keyboard.
+  Even the ground rules were set by the maintainer first: partner mode, explore in chat,
+  and — notably — <em>the constraint relaxed: the user MAY populate the config by hand;
+  no solution ruled out a priori.</em></p>
+
+  <div class="versus">
+    <div class="era past">
+      <h3>the old world</h3>
+      <p class="dim" style="font-size:.92rem">Per-tool scripts, <code>install_X</code> each.
+      The verb fired, but <strong>where</strong> it landed and <strong>what</strong> version arrived
+      were decided long ago, by the maintainer, for no one in particular.</p>
+    </div>
+    <div class="mid">→</div>
+    <div class="era now">
+      <h3>the shape being found</h3>
+      <p class="dim" style="font-size:.92rem">One generic verb. The mechanism serves —
+      registry, ladder, ledger — while <strong>the user keeps driving</strong> at every branch.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ II · THE CONSTRAINT MAP ══════════════════════════ -->
+<section id="constraints" class="reveal wide">
+  <div class="kicker"><span class="num">II</span>constraint mapping · real vs imagined, each attacked</div>
+  <h2><span class="glyph">⚔</span> Every constraint got three possible fates:<br> dissolve · route around · turn into asset.</h2>
+
+  <p class="dim">The technique was queued before the ideas even arrived. Then the session did what
+  technique does: it sorted the walls from the fog, and put each fog-wall under attack.</p>
+
+  <div class="map">
+    <div class="constraint attacked">
+      <div class="tag"><span>A1 · the config wall</span><span class="kind-imag">imagined</span></div>
+      <h3>“mise.toml must live under $HOME, maintainer-shaped.”</h3>
+      <p>The assumed shape of REQ-01. But the moment the user claimed the CWD, the wall was fog.</p>
+      <div class="attack"><span class="verb dissolve">dissolve</span><span class="result">config becomes the user's territory — REQ-01 reshaped from within.</span></div>
+    </div>
+
+    <div class="constraint attacked">
+      <div class="tag"><span>A2 · the name collision</span><span class="kind-real">real</span></div>
+      <h3><code>install</code> already exists — coreutils ships /usr/bin/install.</h3>
+      <p>A genuine clash, flagged by the maintainer as a naming constraint.</p>
+      <div class="attack"><span class="verb route">route around</span><span class="result">the house <code>+</code> convention — structurally collision-proof, since distros rarely ship names with +.</span></div>
+    </div>
+
+    <div class="constraint attacked">
+      <div class="tag"><span>A3 · the catalog burden</span><span class="kind-imag">imagined</span></div>
+      <h3>“The library must know every tool: LTS tables, alias maps, per-app research.”</h3>
+      <p>A pre-research table would smuggle the maintainer's arbitrary decision right back in.</p>
+      <div class="attack"><span class="verb dissolve">dissolve</span><span class="result">the registry IS the mapping; REQ-04's alias table degrades from artifact to runtime discovery.</span></div>
+    </div>
+
+    <div class="constraint attacked">
+      <div class="tag"><span>A4 · the scripts-vs-verb war</span><span class="kind-imag">imagined</span></div>
+      <h3>“A new generic verb means the old install_* scripts vanish.”</h3>
+      <p>REQ-06 sat waiting, presumed dead. It wasn't.</p>
+      <div class="attack"><span class="verb asset">asset</span><span class="result">scripts survive as the user's typed verb — first-class, directly-typeable citizens where the registry can't serve.</span></div>
+    </div>
+
+    <div class="constraint attacked">
+      <div class="tag"><span>A5 · the stranger's cold boot</span><span class="kind-real">real</span></div>
+      <h3>C1: a stranger's machine must receive all 20 tools with no typing.</h3>
+      <p>Seemed to oppose the user-driven verb — convenience delivered <em>to</em> someone, not <em>by</em> them.</p>
+      <div class="attack"><span class="verb asset">asset</span><span class="result">the boot manifest becomes just another list the install+ servant consumes. Tension dissolved at the fold.</span></div>
+    </div>
+
+    <div class="constraint attacked">
+      <div class="tag"><span>A6 · “who decides the version?”</span><span class="kind-imag">imagined</span></div>
+      <h3>The open WHAT: users aren't educated about exact versions; channels confuse.</h3>
+      <p>Real confusion — but the fix was never a maintainer table.</p>
+      <div class="attack"><span class="verb route">route around</span><span class="result">the ladder + pull-at-decision-time: the tool's own vocabulary, surfaced by the tool's own source.</span></div>
+    </div>
+  </div>
+
+  <blockquote class="coach" style="margin-top:2rem">
+    The old scripts conflated driving with deciding: the user typed the verb,
+    but the maintainer had already decided where/what. <em>Convenience was delivered
+    without choice.</em> The new model splits them: the verb stays in the user's hands
+    and now carries the user's choices.
+    <span class="attr">— idea by coach · the reframe that the constraint map was pointing at</span>
+  </blockquote>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ III · THE REFRAME ══════════════════════════ -->
+<section id="reframe" class="reveal">
+  <div class="kicker"><span class="num">III</span>the reframe · convenience, defined properly</div>
+  <h2><span class="glyph">⇄</span> Convenience is choice at the fingertips.<br>The old scripts imposed where and what — arbitrarily.</h2>
+
+  <blockquote class="user">
+    The toolbox is meant to be convenient — arbitrary actions go against that.
+    The script decided <em>where</em> it lands and <em>what</em> version —
+    arbitrary decisions imposed by the maintainer, not educated choices
+    taken by the end user for a specific situation.
+    <span class="attr">— insight by user, Dec 23</span>
+  </blockquote>
+
+  <div class="seam">— the great seam —</div>
+
+  <div class="split">
+    <div class="mode old">
+      <h3>before · driving ≠ deciding</h3>
+      <div class="role"><span class="actor user">user</span> types the verb <code>install_azure_cli</code> <span style="color:var(--moss)">✓ driving</span></div>
+      <div class="role decide"><span class="actor maint">maintainer</span> <span class="what">decides WHERE (.venv/bin, group dirs)</span> <span class="dim" style="font-size:.75rem">— baked in, arbitrarily</span></div>
+      <div class="role decide"><span class="actor maint">maintainer</span> <span class="what">decides WHAT (latest / pinned fallback)</span> <span class="dim" style="font-size:.75rem">— the maintainer's default</span></div>
+      <p class="dim" style="font-size:.85rem; margin-top:1em">convenience delivered <strong>without choice</strong>.</p>
+    </div>
+    <div class="mode new">
+      <h3>after · the verb carries your choices</h3>
+      <div class="role"><span class="actor user">user</span> types the verb <span style="color:var(--moss)">✓ driving</span></div>
+      <div class="role"><span class="actor user">user</span> chooses WHERE — CWD, or a directory via <code>-C</code>, like tar or git</div>
+      <div class="role"><span class="actor user">user</span> chooses WHAT — explicit version, or let the ladder advise</div>
+      <p class="dim" style="font-size:.85rem; margin-top:1em">and the maintainer's step further: <em>mise makes multiple versions in
+      multiple directories possible — decision, power and choice at the user's fingertips.
+      This is convenience.</em> <span class="who user" style="margin-left:.3em">user</span></p>
+    </div>
+  </div>
+
+  <blockquote class="coach">
+    The WHERE answer arrived as an implicit offer from the maintainer himself:
+    the verb maintains a mise.toml in the CWD, or another directory passed as an argument —
+    like tar's chdir or git's -C. <strong>Directory is a user parameter, not a baked-in decision.</strong>
+    <span class="attr">— decision by user · and note the two ancient tools already cited — they return in section X</span>
+  </blockquote>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ IV · THE EXISTING HOOK ══════════════════════════ -->
+<section id="hook" class="reveal">
+  <div class="kicker"><span class="num">IV</span>the discovery · x-raying the old script</div>
+  <h2><span class="glyph">⌕</span> The hook for WHAT already existed.<br>Only the default was the maintainer's.</h2>
+
+  <div class="xray">
+    <div class="term">
+      <div class="out"># install_azure_cli — the archaeology pass</div>
+      <div><span class="prompt">$</span> <span class="cmd">grep -n 'AZURE_VERSION\|\$1' install_azure_cli</span></div>
+      <div class="out">&nbsp;</div>
+      <div>21&nbsp; AZURE_VERSION=<span class="found">"${1:?}"</span>&nbsp;&nbsp;<span class="dim"># ← the hook for WHAT was always there</span></div>
+      <div>22&nbsp; install_into <span class="baked">"${VENV_DIR}/bin"</span>&nbsp;&nbsp;<span class="dim"># ← WHERE: truly baked in</span></div>
+      <div>23&nbsp; <span class="baked"># default: latest, fallback pinned</span>&nbsp;&nbsp;<span class="dim"># ← the maintainer's arbitrary default</span></div>
+    </div>
+  </div>
+
+  <blockquote class="coach">
+    Fact: install_azure_cli already took a version argument (<code>$1</code> / <code>AZURE_VERSION</code>) —
+    the hook for WHAT existed; only the default was the maintainer's.
+    WHERE was the truly baked-in decision.
+    <span class="attr">— idea by coach · consequence: the scripts do NOT vanish; they survive as the user's typed verb (REQ-06 genuinely reopens)</span>
+  </blockquote>
+
+  <div class="verdicts">
+    <div class="verdict good">
+      <h4>choice existed — quietly</h4>
+      <p>The power was in the script all along, waiting to be recognized. The redesign was not invention;
+      it was <em>attribution</em> — giving the existing knob back to the hand that turns it.</p>
+    </div>
+    <div class="verdict bad">
+      <h4>…but a knob is not convenience</h4>
+      <p>Users are often not educated about the exact version needed — popular apps (node 26 = current LTS,
+      months after 24 was) are known; unpopular apps' LTS is not. <span class="who user" style="margin-left:.3em">user</span></p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ V · THE VERSION LADDER ══════════════════════════ -->
+<section id="ladder" class="reveal">
+  <div class="kicker"><span class="num">V</span>the version ladder · no interrogation, just good defaults</div>
+  <h2><span class="glyph">☰</span> lts / stable / ga → latest → newest chronologically.<br>Total. Polymorphic. The tool's own safest channel.</h2>
+
+  <div class="stage">
+    <div class="ladder" role="list" aria-label="the version ladder, descending">
+      <div class="rung" role="listitem">
+        <span class="term-name"><b>lts</b> · <b>stable</b> · <b>ga</b></span>
+        <p>if they happen to exist, take them — in the tool's own vocabulary, not ours.</p>
+        <span class="fallback">↓ falls back when the channel doesn't exist</span>
+      </div>
+      <div class="rung" role="listitem">
+        <span class="term-name"><b>latest</b></span>
+        <p>the tool's own declared latest. still the tool's knowledge, pulled at decision time.</p>
+        <span class="fallback">↓ falls back when even that fails</span>
+      </div>
+      <div class="rung" role="listitem">
+        <span class="term-name"><b>newest — chronologically</b></span>
+        <p>the floor of last resort. The ladder terminates for <em>every</em> tool:
+        channels-or-releases always exist.</p>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>total &amp; polymorphic</h3>
+        <p class="dim" style="font-size:.92rem">It tries each term against the tool's own source
+        (<code>mise ls-remote</code>, channel aliases) and needs <strong>no per-tool knowledge from us</strong> —
+        pull-at-decision-time in operational form.
+        <span class="who coach" style="margin-left:.3em">coach</span></p>
+      </div>
+      <div class="outrank">
+        <span class="lab">the corollary — engraved</span>
+        An <strong>explicit version argument outranks the ladder</strong>.
+        The user's informed decision wins; the ladder only serves the undecided.
+        <span class="who coach" style="margin-left:.3em">coach</span>
+      </div>
+      <p class="dim" style="font-size:.9rem; margin-top:1.6rem">
+        And the ladder was born from a maintainer's own move — <em>“the convenience move:
+        add intelligence to the installation scripts so the end user gets assistance
+        when choosing WHAT version to install.”</em>
+        <span class="who user" style="margin-left:.3em">user</span> — with the guardrail already in hand:
+        do <em>not</em> move that responsibility to the maintainer. A pre-research table = bad idea.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ VI · THE HYBRID LEDGER ══════════════════════════ -->
+<section id="ledger" class="reveal">
+  <div class="kicker"><span class="num">VI</span>the hybrid recording · a decision ledger at the user's precision</div>
+  <h2><span class="glyph">≡</span> Record the intent, or record the freeze —<br>the file keeps whichever the user chose.</h2>
+
+  <p>The fork surfaced, then settled the way this session settles things: not by picking a side,
+  but by handing the choice <em>down</em> to the config line itself. mise.toml natively carries
+  all three granularities — exact version, channel, or latest. The file becomes a
+  <strong>decision ledger at the user's chosen precision</strong>.</p>
+
+  <div class="paper" aria-label="ledger lines">
+    <div class="row comment"><span class="no">01</span><span class="what"># mise.toml — your decisions, your precision</span><span></span></div>
+    <div class="row channel"><span class="no">02</span><span class="what"><span class="k">node</span> = "lts"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# intent — re-resolves on every cold boot</span><span class="kind">channel</span></div>
+    <div class="row pin"><span class="no">03</span><span class="what"><span class="k">ghc</span>&nbsp; = "9.10"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# frozen — reproducible, but ages</span><span class="kind">pin</span></div>
+    <div class="row channel"><span class="no">04</span><span class="what"><span class="k">ripgrep</span> = "latest"&nbsp;# the ladder's own record</span><span class="kind">channel</span></div>
+    <div class="row comment"><span class="no">05</span><span class="what"># default path records the channel; an explicit version argument records the pin.</span><span></span></div>
+    <div class="caption">the hybrid, in one file: the user's verdict, written at whatever granularity they chose.</div>
+  </div>
+
+  <div class="why">
+    <div class="side fresh">
+      <h4>channel → freshness</h4>
+      <p><code>node = "lts"</code> persists the user's <em>intent</em> and re-resolves on every cold boot —
+      a stranger's machine always gets the current LTS. C1 at its most convenient.</p>
+    </div>
+    <div class="side dev">
+      <h4>pin → developers</h4>
+      <p><code>ghc = "9.10"</code> freezes the decision — reproducible, but ages. Exactly what the
+      developers requiring specific versions in their projects need. And exactly what install_firefox's
+      stale pin became. (Section XII keeps the receipt.)</p>
+    </div>
+  </div>
+
+  <blockquote class="coach" style="margin-top:1.6rem">
+    The undecided-case contract was queued too — ask, advise-and-record, or defer —
+    but the ladder made it moot for the common path: no interrogation;
+    the toolbox decides <em>by the tool's own safest channel</em>, and the user may always override.
+    <span class="attr">— ideas by coach; the resolution by user (the default ladder)</span>
+  </blockquote>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ VII · THE CRICTL BREAKTHROUGH ══════════════════════════ -->
+<section id="registry" class="reveal wide">
+  <div class="kicker"><span class="num">VII</span>the crictl flow · the night the library stopped being a catalog</div>
+  <h2><span class="glyph">✶</span> The registry IS the catalog.<br>We are its client.</h2>
+
+  <p class="dim">It arrived as a user's own scenario: <em>“the end user wants something the maintainers
+  never heard of.”</em> That sentence quietly retired an entire architectural assumption.</p>
+
+  <div class="bigidea">
+    <div class="line"><span class="you">the library stops being a catalog</span><br>
+    and becomes a <span class="them">catalog CLIENT</span>.</div>
+    <p class="sub">Maintainer ignorance becomes a feature. The registry IS the mapping —
+    REQ-04's recorded alias table degrades from maintained artifact to runtime discovery.</p>
+  </div>
+
+  <div class="flow">
+    <div class="step">
+      <span class="n">STEP 1 · the ask</span>
+      <h4>“install crictl”</h4>
+      <p>Something the maintainers never heard of. No per-tool knowledge exists — and none is needed.</p>
+    </div>
+    <div class="step">
+      <span class="n">STEP 2 · discovery</span>
+      <h4>the registry answers</h4>
+      <p>The verb finds the tool in the mise registry — zero per-tool knowledge from the library. Tool-agnostic by construction.</p>
+    </div>
+    <div class="step">
+      <span class="n">STEP 3 · the ladder</span>
+      <h4>version resolved</h4>
+      <p>The ladder picks the tool's own safest channel; an explicit argument would have outranked it.</p>
+    </div>
+    <div class="step">
+      <span class="n">STEP 4 · the ledger</span>
+      <h4>entry inserted</h4>
+      <p>Into mise.toml, at the location determined by command-line arguments — the user's territory, the user's precision.</p>
+    </div>
+  </div>
+
+  <div class="dissolves">
+    <span class="chip">✕ ghcup? — whatever the registry says ghc maps to</span>
+    <span class="chip">✕ node dual provisioning? — CWD territory + hybrid make them non-competing</span>
+    <span class="chip">✕ REQ-04 alias table? — runtime discovery now</span>
+  </div>
+
+  <blockquote class="coach" style="margin-top:2rem">
+    Both pending assumptions dissolve in one stroke. The verb is tool-agnostic —
+    the library owns procedure, the registry owns knowledge,
+    and the user owns every decision.
+    <span class="attr">— idea by user (the crictl flow) + idea by coach (catalog client)</span>
+  </blockquote>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ VIII · AMBIGUITY & CLASH ══════════════════════════ -->
+<section id="clash" class="reveal wide">
+  <div class="kicker"><span class="num">VIII</span>the ambiguity grep &amp; the clash contract</div>
+  <h2><span class="glyph">⚠</span> It never guesses between two truths.<br>It shows both, and stops.</h2>
+
+  <div class="duo">
+    <div class="panel left">
+      <h3>ambiguity about WHICH tool → the Ask list</h3>
+      <div class="term greplist">
+        <div><span class="prompt">$</span> <span class="cmd">install+ azure</span></div>
+        <div class="out">&nbsp;</div>
+        <div class="out">ambiguous — the registry knows several:</div>
+        <div class="out">&nbsp;&nbsp;· azure&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;· azure-cli&nbsp;&nbsp;· azure-cli-nightly</div>
+        <div class="out">&nbsp;&nbsp;· azure-functions-core-tools…</div>
+        <div class="out">&nbsp;</div>
+        <div class="out"># per <span class="hl">mise registry | grep azure</span> — pick one and retype.</div>
+      </div>
+      <p class="dim" style="font-size:.88rem">Offered by the maintainer's own idea: if the user provides just
+      “azure”, offer the list of matching entries. The verb asks; the user decides.
+      <span class="who user" style="margin-left:.3em">user</span></p>
+    </div>
+
+    <div class="panel right">
+      <h3>indecision about WHAT version → the ladder + hybrid</h3>
+      <div class="term">
+        <div><span class="prompt">$</span> <span class="cmd">install+ ghc</span></div>
+        <div class="out">&nbsp;</div>
+        <div class="out">no channel guess forced — ladder tries:</div>
+        <div class="out">&nbsp;&nbsp;ghc has <span class="hl">stable</span> → installing stable ✓</div>
+        <div class="out">recorded as channel “stable” (override anytime: <span class="hl">install+ ghc 9.10</span>)</div>
+      </div>
+      <p class="dim" style="font-size:.88rem">Two different ambiguities, two different contracts —
+      the coach's refinement kept them from being confused: <em>which tool</em> is an Ask;
+      <em>what version</em> is a Ladder.</p>
+    </div>
+  </div>
+
+  <div class="stopcard">
+    <span class="warn">⚠ the clash contract — when registry and script both know a name</span>
+    <div class="term" style="margin:1rem 0; background:var(--ink)">
+      <div><span class="prompt">$</span> <span class="cmd">install+ xyz</span></div>
+      <div class="out">&nbsp;</div>
+      <div class="rust">install+ : two authorities know “xyz” —</div>
+      <div class="rust">&nbsp;&nbsp;· script&nbsp;&nbsp;install_xyz&nbsp;&nbsp;(local, directly typeable)</div>
+      <div class="rust">&nbsp;&nbsp;· registry&nbsp;xyz&nbsp;&nbsp;(catalog entry)</div>
+      <div class="rust">install+ : stopping. pick a resolution:</div>
+    </div>
+    <div class="paths">
+      <div class="path script"><span class="lab">the script side</span>install_xyz<br><span class="dim" style="font-size:.75rem">keeps its own name — a natural path, no extra syntax</span></div>
+      <div class="path reg"><span class="lab">the registry side</span>install+ registry:xyz<br><span class="dim" style="font-size:.75rem">the alternative path, APPROVED by the maintainer — symmetric, greppable, self-documenting in history+</span></div>
+    </div>
+    <p class="rule">The warn-and-stop rule <strong>dissolves</strong> the registry-first vs script-first fork:
+    no global ordering is ever needed, because the two authorities never resolve silently.
+    One personality: <em>install+ shows the choice and stops.</em></p>
+    <div class="radar">
+      <span class="lab">and then the beautiful side effect — clash-as-retirement-radar</span>
+      Every registry-vs-script collision is a migration invitation. The warning makes legacy erosion
+      <strong>observable instead of silent</strong> — self-outgrowing and sovereign legacy were false
+      opposites; <em>the user judges each clash</em>. A genuine clash is a CHOOSER, not a composer.
+      <span class="who user" style="margin-left:.3em">cell 3, user</span><span class="who coach" style="margin-left:.3em">coach</span>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ IX · THE NAME ══════════════════════════ -->
+<section id="name" class="reveal">
+  <div class="kicker"><span class="num">IX</span>the name · every candidate verified free via <code>command -v</code></div>
+  <h2><span class="glyph">✎</span> apt+ and fd+ marked the house style long ago.<br>The plus is the point.</h2>
+
+  <div class="house">
+    <span class="conv">distro: <b>apt</b></span><span class="arrow">→</span>
+    <span class="conv">house: <b>apt+</b></span>
+    <span style="color:var(--line)">│</span>
+    <span class="conv">distro: <b>fd</b></span><span class="arrow">→</span>
+    <span class="conv">house: <b>fd+</b></span>
+    <span style="color:var(--line)">│</span>
+    <span class="conv" style="border-color:var(--amber)">convention: <b>“+ marks our generalized wrapper — and dodges system collisions”</b></span>
+  </div>
+
+  <div class="candidates">
+    <div class="cand winner">
+      <span class="nm">install+</span>
+      <p>The house convention. Keeps the word the maintainer likes; structurally collision-proof
+      — distros rarely ship command names with <code>+</code>. And “install” itself had to dodge
+      coreutils' <code>/usr/bin/install</code>.</p>
+      <span class="verdict">✓ free on this machine · chosen</span>
+    </div>
+    <div class="cand lost">
+      <span class="nm">install_app</span>
+      <p>Family continuity with <code>install_X</code> and <code>bash_install_app</code> — which already
+      exists as a URL-downloader helper on the parked sweep. The verb could absorb its role.</p>
+      <span class="verdict">✕ lost to the + convention</span>
+    </div>
+    <div class="cand lost">
+      <span class="nm">get</span>
+      <p>Shortest, classic package-manager verb.</p>
+      <span class="verdict">✕ lost</span>
+    </div>
+    <div class="cand lost">
+      <span class="nm">provision</span>
+      <p>The epic's own vocabulary — self-describing, but long.</p>
+      <span class="verdict">✕ lost</span>
+    </div>
+    <div class="cand lost">
+      <span class="nm">bring</span>
+      <p>Convenience whimsy. (It stayed in the heart as a candidate. Whimsy is allowed here.)</p>
+      <span class="verdict">✕ lost</span>
+    </div>
+    <div class="cand lost">
+      <span class="nm">i</span>
+      <p>Terminal terseness — the repo has precedent (<code>e</code>), but hard to discover.</p>
+      <span class="verdict">✕ lost</span>
+    </div>
+  </div>
+
+  <div class="sole">
+    <h3>✦ the sole-interface rule — approved by the maintainer</h3>
+    <p style="font-size:.92rem; color:var(--paper-dim)"><code>install+</code> is the <strong>sole interface</strong>.
+    It allows an argument <code>-C</code> for chdir when needed, just like tar or git;
+    if future needs more arguments, install+ remains the sole interface for them.
+    No side doors, no parallel syntax — one verb, one handle.
+    <span class="who user" style="margin-left:.3em">decision by user</span></p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ X · THE LONG LINE ══════════════════════════ -->
+<section id="timeline" class="reveal">
+  <div class="kicker"><span class="num">X</span>the long line · settling 2026 with the oldest tools in the drawer</div>
+  <h2><span class="glyph">⧗</span> tar (1979) and git (2005) walked into the room<br>and settled the design.</h2>
+
+  <div class="rail" aria-hidden="true"></div>
+  <div class="stops">
+    <div class="stop">
+      <div class="yr">1979</div>
+      <div class="nm">tar · chdir</div>
+      <p>Forty-seven years ago, a maintainer decided a tool's working directory should be
+      <em>a parameter</em> — not a baked-in assumption. The analogy was already in the drawer.</p>
+    </div>
+    <div class="stop">
+      <div class="yr">2005</div>
+      <div class="nm">git · -C</div>
+      <p>Git proved the pattern could survive two decades of change: <code>git -C</code> travels
+      the directory with you. The maintainer reached for it — unprompted — as the shape for WHERE.</p>
+    </div>
+    <div class="stop">
+      <div class="yr">2026</div>
+      <div class="nm">install+ · -C</div>
+      <p>The analogy <strong>became the rule</strong>: <code>install+ -C dir</code>, sole interface,
+      approved and engraved. The past's tools taught the future's design.</p>
+    </div>
+  </div>
+
+  <div class="lesson">
+    <p class="big">The session's own pattern, observed by its own facilitator:<br>
+    <span class="gold">“the maintainer's tar/git -C analogy BECAME the -C rule.”</span></p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ XI · THE FIVE-CELL MAP ══════════════════════════ -->
+<section id="scenarios" class="reveal wide">
+  <div class="kicker"><span class="num">XI</span>the scenario map · every cell walked, every cell settled</div>
+  <h2><span class="glyph">▦</span> Five cells. The field, mined.</h2>
+
+  <div class="grid5">
+    <div class="cell5 reg">
+      <div class="cellno"><span>CELL 1</span><span class="state">✓ settled</span></div>
+      <div class="cond">registry <span class="q">has</span> it · script <span class="q">doesn't</span></div>
+      <div class="resp"><span class="verb5">→ ladder + hybrid</span><br>
+      The crictl path. Discovery → version ladder → ledger entry at the argument-directed location.</div>
+    </div>
+
+    <div class="cell5 script">
+      <div class="cellno"><span>CELL 2</span><span class="state">✓ settled</span></div>
+      <div class="cond">script <span class="q">has</span> it · registry <span class="q">doesn't</span></div>
+      <div class="resp"><span class="verb5">→ transfer control</span><br>
+      The verb hands off to the legacy script. One entry point serves BOTH generations of the toolbox.
+      (install+ firefox: the registry miss falls through to install_firefox.)</div>
+    </div>
+
+    <div class="cell5 clash">
+      <div class="cellno"><span>CELL 3</span><span class="state">✓ settled</span></div>
+      <div class="cond"><span class="q">both know it</span> — a genuine clash</div>
+      <div class="resp"><span class="verb5">→ warn + stop</span><br>
+      Show both resolutions side by side and halt. Script side keeps its name
+      (<code>install_xyz</code>); registry side gets the alternative path
+      (<code>install+ registry:xyz</code>). A chooser, not a composer — the user judges each clash.</div>
+    </div>
+
+    <div class="cell5 miss">
+      <div class="cellno"><span>CELL 4</span><span class="state">✓ settled</span></div>
+      <div class="cond"><span class="q">neither</span> knows it</div>
+      <div class="resp"><span class="verb5">→ honest miss</span><br>
+      Fuzzy “we found something similar” is offered as <strong>information, never as a decision</strong>.
+      <code>install+ firefoox</code> informs; then the user types the real thing —
+      or even the script's own name.</div>
+    </div>
+
+    <div class="cell5 ambig">
+      <div class="cellno"><span>CELL 5</span><span class="state">✓ settled</span></div>
+      <div class="cond">registry name is <span class="q">ambiguous</span> (azure)</div>
+      <div class="resp"><span class="verb5">→ grep list</span><br>
+      Offer the matching entries, per <code>mise registry | grep azure</code>.
+      The user disambiguates by picking the specific authority.</div>
+    </div>
+
+    <div class="cell5" style="border-style:dashed">
+      <div class="cellno"><span>OPEN ITEMS · logged, not lost</span><span class="state">→ epic-mise-migration</span></div>
+      <div class="cond" style="font-size:.85rem; color:var(--paper-dim)">the unrelated-clash case — does the user ever want BOTH apps from one invocation?</div>
+      <div class="resp" style="font-size:.85rem">Plus the boundary: install_firefox and the alike surviving
+      install_* scripts get <strong>their own separate epic</strong> — stale pins, venv-era remnants,
+      desktop semantics all to be revisited and taken down. Clash warnings double as that epic's work radar.</div>
+    </div>
+  </div>
+
+  <p class="complete">SCENARIO MAP COMPLETE — all five cells settled, plus the verb name, the sole-interface
+  rule, and -C chdir. “The field is mined; the wrap runs.” <span class="who coach" style="margin-left:.4em">decision by coach</span></p>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ XII · THE ROTTING PIN ══════════════════════════ -->
+<section id="rot" class="reveal">
+  <div class="kicker"><span class="num">XII</span>evidence from the field · the anti-pattern, preserved</div>
+  <h2><span class="glyph">☠</span> The maintainer's own stale script proved the ladder beats the pin.</h2>
+
+  <div class="scene">
+    <div class="relic">
+      <span class="aged">aged · unbumpable</span>
+      <span class="lab">install_firefox — the baked-in pin</span>
+      <div class="stale">version=159.0.1</div>
+      <p>A single number, written once, frozen forever — the WHERE/WHAT decision
+      imposed at write time, already out of date before anyone read it.</p>
+    </div>
+    <div class="relic" style="border-color:var(--moss)">
+      <span class="lab" style="color:var(--moss)">install_firefox — the URL it fetches</span>
+      <div class="fresh"><span class="live">161.0.1</span></div>
+      <p>Two versions, one file, quietly drifting apart. The gap between them
+      is the entire argument for pull-at-decision-time.</p>
+    </div>
+  </div>
+
+  <p class="proof">“<span class="gold">local version=159.0.1</span> while the URL fetches
+  <span class="gold">161.0.1</span>” — and the firefox case also explains <em>why</em> it lives in the
+  registry's gap: it is a desktop-integration script (.desktop file, icon, ~/bin symlink) —
+  desktop semantics the registry path does not have.
+  <span class="who coach" style="margin-left:.4em">insight by coach</span></p>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ XIII · THE PRINCIPLE ══════════════════════════ -->
+<section id="principle" class="reveal">
+  <div class="smallcaps">the governing principle · settled by the maintainer, cell 4</div>
+  <p class="creed">We offer convenience and are opinionated about procedures,<br>
+  <span class="a">but we do not push it onto the user.</span><br>
+  <span class="b">Opinionated, never imposed — the user drives.</span></p>
+  <p class="gloss">The user drives the process — and may bypass the verb entirely,
+  typing the script's own name. Convenience is what the toolbox offers;
+  the hand on the keyboard is always, finally, the user's.</p>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ XIV · THE MIRROR ══════════════════════════ -->
+<section id="mirror" class="reveal wide">
+  <div class="kicker"><span class="num">XIV</span>the mirror · the facilitator holds up the maintainer's own ideas</div>
+  <h2><span class="glyph">◫</span> Look — every load-bearing wall in this shape<br>was laid by the maintainer's hands.</h2>
+
+  <p class="dim">Attribution is part of the artifact's honesty. The coach sharpened, laddered,
+  and named — but the mirror shows whose the spine was. The facilitator's own closing move:
+  hold up the user's successive verdicts and let them see the direction that <em>they</em> drew.</p>
+
+  <div class="hall">
+    <div class="mirrorcard">
+      <span class="src">insight by user · the anchor</span>
+      <p>“In the past the user was the driver of action — firing install_azure_cli by hand.
+      The same must be the case now: user drives, <span class="gold">mechanism serves</span>.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · WHERE</span>
+      <p>“The verb maintains a mise.toml in the CWD, or another directory passed as an argument,
+      like tar's chdir or git's -C. <span class="gold">Directory is a user parameter</span>,
+      not a baked-in decision.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">insight by user · the reframe</span>
+      <p>“The toolbox is meant to be convenient — arbitrary actions go against that…
+      educated choices taken by the end user for a specific situation.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">idea by user · the convenience move</span>
+      <p>“Add intelligence to the installation scripts so the end user gets assistance
+      when choosing WHAT version to install.” — with the guardrail:
+      <span class="gold">no pre-research table</span>, no per-app LTS research smuggled back in.</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · WHAT</span>
+      <p>“The default ladder: lts / stable / ga if they happen to exist, falling back to latest;
+      in case everything fails, the latest release chronologically.
+      <span class="gold">No interrogation</span> — the toolbox decides by the tool's own safest channel.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · recording</span>
+      <p>“The HYBRID: the default path records the channel — kept fresh;
+      an explicit version argument records the pinned resolution —
+      <span class="gold">attends developers</span> requiring specific versions.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">idea by user · the crictl flow</span>
+      <p>“The end user wants something the maintainers never heard of… the verb is tool-agnostic —
+      <span class="gold">zero per-tool knowledge</span> from the library.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · verb shape</span>
+      <p>“ONE generic script: <code>install azure_cli</code>, <code>install crictl</code>.
+      No specific install_azure_cli needed when a generic script
+      <span class="gold">accepts the application's name</span>.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · the clash selector</span>
+      <p>“APPROVED: <code>install+ registry:xyz</code> is the registry-side path…
+      <code>install+</code> is the <span class="gold">SOLE INTERFACE</span> — it allows an argument -C
+      for chdir when needed, just like tar or git.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · cell 4 · the governing principle</span>
+      <p>“We offer convenience and are opinionated about procedures, but we do not push it onto the user;
+      <span class="gold">the user drives the process</span> — and may bypass the verb entirely,
+      typing the script's own name.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">decision by user · scope boundary</span>
+      <p>“install_firefox and the alike surviving install_* scripts get THEIR OWN separate epic —
+      their first-era arbitrary decisions (stale pins, venv-era remnants, desktop semantics)
+      still need to be revisited and taken down.”</p>
+    </div>
+    <div class="mirrorcard">
+      <span class="src">idea by user · the firefox brainstorm</span>
+      <p>“<code>mise registry | grep firefox</code> returns nothing; the repo already has install_firefox —
+      so the verb <span class="gold">transfers control</span> to that script.
+      The registry miss falls through to the legacy per-tool script.”</p>
+    </div>
+  </div>
+
+  <p class="reflection">The coach's convergence note, read aloud at the fold:
+  <b>“a single direction emerged from the user's successive verdicts.”</b>
+  Every arrow in this page points back to one of those cards.</p>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════════════════ XV · THE SYNTHESIS ══════════════════════════ -->
+<section id="synthesis" class="reveal wide">
+  <div class="kicker"><span class="num">XV</span>the synthesis · the climax, held for last</div>
+  <h2><span class="glyph">✦</span> Two callers. One servant.<br>Three hats. One principle.</h2>
+
+  <p class="dim">The last structural knot: C1 — a stranger's cold boot delivering 20 tools —
+  versus the user-driven verb. The session had been pulling this thread since section I.
+  It unties cleanly, the way only things anchored properly can:</p>
+
+  <div class="servant">
+    <div class="caller typed">
+      <h4>caller one · the hand</h4>
+      <p>A person at a terminal, typing <code>install+ crictl</code> —
+      the driver of action, as install_azure_cli always was.</p>
+    </div>
+    <div class="converge">↘&nbsp;&nbsp;↙</div>
+    <div class="caller boot">
+      <h4>caller two · the cold boot</h4>
+      <p>A stranger's fresh machine. The boot manifest — the list of 20 names —
+      is simply <em>another list</em> for the servant to consume.</p>
+    </div>
+  </div>
+
+  <div class="downarrow">▼</div>
+
+  <div class="servantcore">
+    <div class="box">
+      <div class="nm">install+</div>
+      <div class="sub">one servant · typed-verb and cold-boot were never opposites</div>
+    </div>
+  </div>
+
+  <div class="hats">
+    <div class="hat">
+      <div class="h">the ladder</div>
+      <p>lts/stable/ga → latest → newest chronologically. The tool's own vocabulary, pulled live.</p>
+    </div>
+    <div class="hat">
+      <div class="h">the hybrid recording</div>
+      <p>Channel by default (freshness); pin on explicit argument (reproducibility). The ledger at the user's precision.</p>
+    </div>
+    <div class="hat">
+      <div class="h">registry discovery</div>
+      <p>The registry IS the catalog; the library is its client. Ambiguity-grep, clash contracts, zero per-tool knowledge.</p>
+    </div>
+  </div>
+
+  <div class="downarrow">▼</div>
+
+  <div class="oneprinciple">
+    <span class="lab">three hats · one principle</span>
+    <div class="val"><span class="gold">Pull at decision time — never bake at write time.</span></div>
+    <p class="dim" style="margin:.8em auto 0; font-size:.9rem; max-width:56ch">
+      Knowledge is PULLED at decision time, not PUSHED at write time. A per-tool LTS table would smuggle
+      the maintainer's arbitrary decision back in; asking the tool's own source keeps it the tool's knowledge.
+      <span class="who coach">coach</span></p>
+  </div>
+
+  <div class="coda">
+    <p><b>The chosen direction, whole:</b> the <code>install+</code> generic verb — house + convention —
+    sole interface, carrying <code>-C</code> chdir (tar/git style) and the <code>registry:xyz</code>
+    clash selector. Registry = the catalog. Five cells settled. Legacy scripts serve the registry's gaps
+    and survive as directly-typed citizens. Clash warnings double as the separate epic's work radar.</p>
+    <p><b>And underneath all of it, the sentence the session opened with:</b>
+    the user was the driver of action — firing install_azure_cli by hand —
+    and the same must be the case now.</p>
+    <p class="dim" style="font-size:.88rem">The past's tools taught the future's design.
+    The mirror showed whose hands drew the map. The field is mined.</p>
+    <p class="signoff">$ install+ — and the cursor waits for you.<span class="cursor" aria-hidden="true"></span></p>
+  </div>
+</section>
+
+<footer>
+  <span>keepsake of <b>brainstorm · mise-provisioning-shape</b> — “who drives, and where mise.toml comes from”</span>
+  <span>57 attributed entries · <span class="gold">$ user</span> / <span style="color:var(--cyan)">∴ coach</span> · partner mode</span>
+  <span>2026-12-22 → 12-23 · status: <span class="gold">complete ✓</span></span>
+</footer>
+
+</main>
+
+<script>
+/* Reveal-on-scroll: the page, like the session, unfolds as it is walked. */
+(function(){
+  var els = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){
+    els.forEach(function(el){ el.classList.add('on'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  els.forEach(function(el){ io.observe(el); });
+})();
+
+/* The anchor's typed verb types itself, once, when first seen.
+   A small honor: the hand types, as it always did. */
+(function(){
+  var el = document.querySelector('#anchor .typed');
+  if(!el) return;
+  var full = el.textContent, i = 0;
+  el.textContent = '';
+  var played = false;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting && !played){
+        played = true;
+        (function type(){
+          if(i <= full.length){
+            el.textContent = full.slice(0, i);
+            i++;
+            setTimeout(type, 110);
+          }
+        })();
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.6 });
+  io.observe(el.closest('section'));
+})();
+</script>
+</body>
+</html>
