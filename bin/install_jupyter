@@ -1,78 +1,12 @@
 #!/bin/bash -eu
 
-function __install_jupyter_worker {
-  local SCALA_MAJOR="${1}"
-  local ALMOND_VERSION="${2}"
-
-  command -v python3 >/dev/null 2>&1 || apt+ install python3-minimal
-  python3 -m ensurepip
-  python3 -m pip install --upgrade pip
-  python3 -m pip install --upgrade pygments jupyter
-
-  command -v cs > /dev/null 2>&1 && cs --version > /dev/null 2>&1 || install+ coursier
-
-  local bin="${HOME}/.local/share/coursier/bin"
-  mkdir -p "${bin}"
-
-  # the launcher directory rides the user's PATH via the populated
-  # mise.toml's [env] _.path — ensure the layer, then serve it here
-  if grep -q '_.path' mise.toml 2>/dev/null; then
-    :
-  elif grep -q '^\[env\]' mise.toml 2>/dev/null; then
-    sed -i "s|^\[env\]|[env]\n_.path = \"~/.local/share/coursier/bin\"|" mise.toml
-  else
-    printf '\n[env]\n_.path = "~/.local/share/coursier/bin"\n' >> mise.toml
-  fi
-  export PATH="${bin}:${PATH}"
-
-  cs launch --fork almond:${ALMOND_VERSION} -- --install --force
-
-  ##XXX python3 -m pip install --upgrade --force jupyter_contrib_nbextensions jupyter_nbextensions_configurator
-
-  hash -r
-  ##XXX jupyter contrib nbextension install --user
-  ##XXX jupyter nbextensions_configurator enable --user
-  jupyter kernelspec list
-}
-
-function __install_jupyter_logger() (
-  set -x
-  __install_jupyter_worker $@
-)
-
-function install_jupyter_binaries {
-  local self=$(readlink -f "${BASH_SOURCE[0]}")
-  local dir=$(dirname $self)
-
-  local name=almond
-  local group=350
-  local releases=https://github.com/almond-sh/almond/releases
-  #local latest=${releases}/latest
-  #local latest="$(curl -I ${latest} 2>/dev/null | grep -F location: | tr -d '[:cntrl:]' | cut -d' ' -f2 | sed -E 's|.*\/v(.*)$|\1|')"
-  echo "${name}: latest version: ${latest:-(not detected)}" 1>&2
-  local default="${ALMOND_VERSION:-${latest:-0.14.1}}"
-  local version="${1:-${default}}"
-  echo "${name}: installing version: ${version}" 1>&2
-
-  local SCALA_MAJOR=$(echo ${SCALA_VERSION:-2.13.18} | cut -d. -f1-2)
-
-  local log=$(mktemp -t install_jupyter.XXX.log)
-  echo "INFO: See installation log at: ${log}"
-  set +e
-  __install_jupyter_logger "${SCALA_MAJOR}" "${version}" > ${log} 2>&1
-  local errno=$?
-  set -e
-  [[ ! ${errno} -eq 0 ]] && echo "ERROR: errno=${errno} :: installation failed." && return ${errno}
-
-  local config="${VIRTUAL_ENV:-.venv}"/postactivate/postactivate.d/${group}-${name}.sh
-  [[ ! -d $(dirname "${config}") ]] && mkdir -p $(dirname "${config}")
-  cat <<EOD > "${config}"
-#!/bin/bash
-
-export ALMOND_VERSION=${version}
-EOD
-  chmod ugo+x "${config}"
-  echo "${config}"
+function install_jupyter {
+  ## Jupyter delegates: JupyterLab is the new Jupyter, and the boot
+  ## chain's global mise config carries [tools] uv — the maintainer's
+  ## one command is all the lane needs. uv's tool bin dir ~/.local/bin
+  ## rides the user's PATH, so the verify tail resolves.
+  uv tool install jupyterlab --with pip &&
+    hash -r && command -v jupyter-lab && jupyter-lab --version
 }
 
 function __install_jupyter {
