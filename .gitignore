@@ -8,4 +8,9 @@ _bmad/
 skills-lock.json
 .venv/
 
+# THIS REPOSITORY NEVER REQUIRES .envrc or mise.toml
+/.envrc
+/mise.toml
+
+# Your own instructions to agents
 AGENTS.md
