@@ -10,9 +10,9 @@
 [[entry]]
 id = 1
 type = "story"
-title = "The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the repo's mise.toml is born; install_data_tools, bash_install_app, and bash_install_jar die"
-description = "The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-tools land on coursier shims, ammonite joins by `cs install ammonite`, the repo's `mise.toml` is born (`[tools] coursier` + `[env] _.path`), and the venv-era machinery dies with them — `bash_install_app` with ammonite, `bash_install_jar` with avro-tools' extraction, `install_data_tools` emptied by the avro extraction and rq's drop. The harness re-passes light and heavy (INV-1)."
-verify = "bfg/plantuml/metals-emacs/bloop/avro-tools/amm resolve via `cs`; the repo's `mise.toml` records coursier + the launcher directory; `install_data_tools`, `bash_install_app`, `bash_install_jar` are gone (T7.1 = 166); the harness re-passes."
+title = "The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the populated mise.toml carries the shim and the launcher PATH; install_data_tools, bash_install_app, and bash_install_jar die"
+description = "The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-tools land on coursier shims, ammonite joins by `cs install ammonite`, the user's populated `mise.toml` carries `[tools] coursier` + `[env] _.path` (gitignored — the library populates where the user asks and never requires the pair), and the venv-era machinery dies with them — `bash_install_app` with ammonite, `bash_install_jar` with avro-tools' extraction, `install_data_tools` emptied by the avro extraction and rq's drop. The harness re-passes light and heavy (INV-1)."
+verify = "bfg/plantuml/metals-emacs/bloop/avro-tools/amm resolve via `cs`; the populated `mise.toml` (gitignored) records coursier + the launcher directory; `install_data_tools`, `bash_install_app`, `bash_install_jar` are gone (T7.1 = 166); the harness re-passes."
 covers = ["REQ-01", "REQ-02", "REQ-06", "REQ-07", "REQ-08"]
 okrs = ["OKR-2"]
 invariants = ["INV-1", "INV-2", "INV-3"]

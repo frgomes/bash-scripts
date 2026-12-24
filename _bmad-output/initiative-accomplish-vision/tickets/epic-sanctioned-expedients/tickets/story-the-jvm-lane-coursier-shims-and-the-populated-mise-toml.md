@@ -1,7 +1,7 @@
 ---
 id: 1
 type: story
-title: "The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the repo's mise.toml is born; install_data_tools, bash_install_app, and bash_install_jar die"
+title: "The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the populated mise.toml carries the shim and the launcher PATH; install_data_tools, bash_install_app, and bash_install_jar die"
 parent: epic-sanctioned-expedients
 covers: [REQ-01, REQ-02, REQ-06, REQ-07, REQ-08]
 okrs: [OKR-2]
@@ -13,20 +13,20 @@ hitl: false
 risk: medium
 ---
 
-# The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the repo's mise.toml is born; install_data_tools, bash_install_app, and bash_install_jar die
+# The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the populated mise.toml carries the shim and the launcher PATH; install_data_tools, bash_install_app, and bash_install_jar die
 
 ## Description
 
-The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-tools land on coursier shims, and ammonite joins by `cs install ammonite`. The repo's `mise.toml` is born here — `[tools] coursier` recorded by `install+`, the launcher directory on PATH via `[env] _.path`. The venv-era machinery that fed the lane dies with it: `bash_install_app` with ammonite, `bash_install_jar` with avro-tools' extraction (data_tools held its last caller), and `install_data_tools` itself — avro-tools extracts to its own script, rq's function drops (rq dropped outright, 2026-12-24), and the emptied file retires. Story 2's almond kernel rides this story's recorded shim.
+The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-tools land on coursier shims, and ammonite joins by `cs install ammonite`. The user's populated `mise.toml` carries the shim — `[tools] coursier` recorded by `install+` where the user asks, the launcher directory on PATH via `[env] _.path`; gitignored in this repo, the library populates the pair and never requires it (README's Environment section owns the decision). The venv-era machinery that fed the lane dies with it: `bash_install_app` with ammonite, `bash_install_jar` with avro-tools' extraction (data_tools held its last caller), and `install_data_tools` itself — avro-tools extracts to its own script, rq's function drops (rq dropped outright, 2026-12-24), and the emptied file retires. Story 2's almond kernel rides this story's recorded shim.
 
 ## Requirements
 
 - **REQ-01 — The JVM four (OKR-2):** WHEN the lane lands, `install_bfg`, `install_plantuml`, `install_scala_metals`, and `install_avro_tools` shall install their apps through `cs` — each script carrying no venv, apt, or arch-mapping code.
 - **REQ-01 — avro-tools extracts:** WHEN avro-tools lands on the shim, it shall hold its own script — the gron seam precedent.
 - **REQ-01 — data_tools sheds avro:** WHEN the extraction lands, `install_data_tools` shall no longer install avro-tools.
-- **REQ-02 — Shim bootstrap:** WHEN a cell-3 script needs the shim, it shall run `command -v cs || install+ coursier` before any `cs` call.
-- **REQ-02 — The repo's mise.toml:** WHEN the lane lands, the repo's `mise.toml` shall record `[tools] coursier` via `install+ coursier`.
-- **REQ-02 — The launcher PATH:** WHEN the lane lands, the repo's `mise.toml` shall carry `[env] _.path` naming `~/.local/share/coursier/bin` — trusted once with `mise trust`.
+- **REQ-02 — Shim bootstrap:** WHEN a cell-3 script needs the shim, it shall run `command -v cs && cs --version || install+ coursier` before any `cs` call — the probe catches the versionless-shim edge and the verb self-heals it.
+- **REQ-02 — The populated mise.toml:** WHEN the lane lands, the populated `mise.toml` (the end user's file — gitignored in this repo) shall record `[tools] coursier` via `install+ coursier`.
+- **REQ-02 — The launcher PATH:** WHEN the lane lands, the populated `mise.toml` shall carry `[env] _.path` naming `~/.local/share/coursier/bin` — trusted once with `mise trust`.
 - **REQ-02 — cs incantations:** WHEN a cell-3 tool installs, the body shall call `cs` (`cs install`, `cs launch`, `cs bootstrap`) — S2's deferred cs-body debt settles here.
 - **REQ-06 — rq's function drops:** WHEN the lane lands, `install_data_tools` shall keep no rq function — rq dropped outright (2026-12-24).
 - **REQ-06 — data_tools retires:** WHEN avro-tools holds its own script and rq's function is gone, `bin/install_data_tools` shall be gone from `bin/` — its last fates executed.
@@ -40,7 +40,7 @@ The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-
 
 - Binding invariants: `INV-1` — Harness gate; `INV-2` — Aim drift; `INV-3` — No root, no distro.
 - Must not change: `bin/install+` — the frozen verb, exercised never edited (the S3 precedent).
-- Must not change: the boot chain (`direnv+mise.sh` + the global mise config) — the committed five stand verbatim; the repo's `mise.toml` is per-directory and additive.
+- Must not change: the boot chain (`direnv+mise.sh` + the global mise config) — the committed five stand verbatim; the end user holds `.envrc` and `mise.toml` — the library populates them where the user asks and requires neither (both gitignored in this repo); `direnv+mise.sh` alone populates the global config.
 - Must not change: `test-vision.sh` — T7.1's floor (≥150) absorbs the count change; the harness is untouched.
 - Out of this story: the delegation lane (jupyter — story 2, which needs this story's recorded shim for almond); dbeaver and the closing state (story 3); superset, pulsar, and kafka (the kubernetes-applications category, later).
 - Hitl: none — the builder runs every install and the harness re-pass in the activated shell.
@@ -50,7 +50,7 @@ The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | [REQ-01] | `install_bfg`, `install_plantuml`, `install_scala_metals`, `install_avro_tools` in the repo | each resolves via `cs` (bfg/plantuml/metals-emacs/bloop/avro-tools); no venv, apt, or arch-mapping code in any script | CLI |
-| [REQ-02] | inspect the repo's `mise.toml` after `install+ coursier` | `[tools] coursier` recorded; `[env] _.path` names the launcher directory; `mise trust` accepted | file inspection |
+| [REQ-02] | inspect the populated `mise.toml` (gitignored) after `install+ coursier` | `[tools] coursier` recorded; `[env] _.path` names the launcher directory; `mise trust` accepted | file inspection |
 | [REQ-02] | the rewritten bodies' shim calls | each cell-3 script opens with the `command -v cs \|\| install+ coursier` guard; bodies call `cs` only — no full `coursier` command remains | file inspection |
 | [REQ-06] | `ls bin/install_data_tools` after the lane | the file is gone — avro-tools holds its own script; rq's function dropped with it | CLI |
 | [REQ-07] | `install_ammonite`, then `hash -r && command -v amm && amm --version 2>/dev/null` | `amm` resolves to `~/.local/share/coursier/bin/amm`; the version prints | CLI |
@@ -59,7 +59,7 @@ The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-
 | [REQ-06] | `find bin sbin -maxdepth 1 -type f \| wc -l` (T7.1) | 166 (168 −app −jar −data_tools +avro_tools), floor ≥150 PASS | CLI |
 | [INV-1] | `./test-vision.sh`; `VISION_HEAVY=1 ./test-vision.sh` from the root copy | light and heavy re-pass; the sole FAIL is T0.2's by-design one | CLI |
 
-Verify: run the five installs; inspect the repo's `mise.toml`; confirm bfg/plantuml/metals/bloop/avro-tools/amm resolve; confirm `bash_install_app`, `bash_install_jar`, and `install_data_tools` are gone; re-run the harness light and heavy.
+Verify: run the five installs; inspect the populated `mise.toml`; confirm bfg/plantuml/metals/bloop/avro-tools/amm resolve; confirm `bash_install_app`, `bash_install_jar`, and `install_data_tools` are gone; re-run the harness light and heavy.
 
 ## References
 
