@@ -20,7 +20,7 @@ risk: low
 
 ## Description
 
-The dropped apps (kafka, pulsar, wabt, terraform_libvirt) and the venv era itself (`venv_tool`) go; the seven dormant directories retire, with the `unsafe/` quick-curl path re-pointed to the root `bashrc-up` per its decision; the duplicated dispatcher boilerplate across 61 `install_*` scripts collapses into one helper once the `bash_install_*` fate is decided; and README — the canonical home of the nine aims — agrees with all of it, including the rescue-or-let-go call on the deleted `vision.md` content.
+The dropped apps (wabt, terraform_libvirt — pulsar and kafka deferred to the kubernetes-applications category, 2026-12-24) and the venv era itself (`venv_tool`) go; the seven dormant directories retire, with the `unsafe/` quick-curl path re-pointed to the root `bashrc-up` per its decision; the duplicated dispatcher boilerplate across 61 `install_*` scripts collapses into one helper once the `bash_install_*` fate is decided; and README — the canonical home of the nine aims — agrees with all of it, including the rescue-or-let-go call on the deleted `vision.md` content.
 
 ## Outcome
 
@@ -40,7 +40,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 
 ## Done when
 
-- kafka, pulsar, wabt, terraform_libvirt, and `venv_tool` are gone with zero dangling references (grep-verified, as `venv_tool` already was).
+- kafka, wabt, terraform_libvirt, and `venv_tool` are gone with zero dangling references (grep-verified, as `venv_tool` already was); pulsar and kafka are deferred to the kubernetes-applications category (2026-12-24) — they stay in `bin/` until that category's work.
 - The six covered non-venv installers (`install_ansible`, `install_claude`, `install_copilot`, `install_headscale`, `install_minikube`, `install_uv`) leave `bin/`: uv retires as boot-chain-superseded; the other five migrate to `mise.toml` or retire, per-tool decision at refinement.
 - The dormant directories (`bashrc-extras/`, `bashrc-KDE/`, `bashrc-tricks/`, `unsafe/`, `user-install/`, `sysadmin-install/`, `scratchpad/`) are retired or kept by an explicit decision; `unsafe/bashrc-up` moves to the repo root as `bashrc-up` and the README quick-curl re-points to it — the "For the impatient" one-liner keeps working from the new path.
 - The `bash_install_*` fate is executed, and the dispatcher boilerplate exists once, not 61 times.
@@ -65,6 +65,7 @@ The repo stops carrying code the vision already condemned: a stranger browsing `
 ## Notes
 
 - Decision (2026-12-22): drop-or-keep for the last five files — drop kafka, pulsar, wabt, terraform_libvirt; keep dbeaver (epic-sanctioned-expedients); `venv_tool` retires with zero references verified (proposal accepted).
+- Decision (2026-12-24, maintainer): pulsar and kafka leave this epic's drop list — they move to a new kubernetes-applications category (with superset), addressed later; wabt and terraform_libvirt still drop. `bash_install_tar` rides pulsar — it dies with the category, not here.
 - Decision (2026-12-22): rescue-or-let-go folds into this epic's README-consistency work rather than becoming its own story.
 - Decision (2026-12-22): pinned last — `after` epics 1–3 (maintainer) — so the dispatcher extraction never touches a script already retired or rewritten.
 - Decision (2026-12-22): absorbs the six covered non-venv installers from the narrowed CAP-2 scope (maintainer): uv retires as boot-chain-superseded; ansible, claude, copilot, headscale, and minikube migrate to `mise.toml` or retire.
