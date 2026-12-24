@@ -2,21 +2,20 @@
 
 function __install_scala_metals_worker() (
   local bin="${1}"
-  local version="${2}"
+  local spec="${2}"
 
-  command -v coursier > /dev/null 2>&1 || install+ coursier
-  ## coursier install --dir "${bin}" metals
-  coursier bootstrap \
+  command -v cs > /dev/null 2>&1 && cs --version > /dev/null 2>&1 || install+ coursier
+  cs bootstrap \
      --java-opt -Xss4m \
      --java-opt -Xms100m \
      --java-opt -Dmetals.client=emacs \
-     org.scalameta:metals_2.13:${version} \
+     "${spec}" \
      -r bintray:scalacenter/releases \
      -r sonatype:snapshots \
      -o ${bin}/metals-emacs \
      --force --quiet
 
-  coursier install --dir "${bin}" bloop
+  cs install bloop
 )
 
 function __install_scala_metals_logger() (
@@ -32,41 +31,26 @@ function __install_scala_metals_emacs() (
   local errno=$?
   set -e
   [[ ${errno} -eq 0 ]] || echo "ERROR: errno=${errno} :: installation failed."
-  return ${errno}  
+  return ${errno}
 )
 
 function install_scala_metals_emacs {
-  local self=$(readlink -f "${BASH_SOURCE[0]}")
-  local dir=$(dirname $self)
-
-  command -v curl >/dev/null 2>&1 || apt+ install curl
+  command -v cs >/dev/null 2>&1 && cs --version >/dev/null 2>&1 || install+ coursier
 
   local name=metals
-  local group=352
-  local releases=https://github.com/scalameta/metals/releases
-  local latest=${releases}/latest
-  local latest="$(curl -I ${latest} 2>/dev/null | grep -F location: | tr -d '[:cntrl:]' | cut -d' ' -f2 | sed -E 's|.*\/v(.*)$|\1|')"
-  echo "${name}: latest version: ${latest:-(not detected)}" 1>&2
-  local default="${METALS_VERSION:-${latest:-0.11.6}}"
-  local version="${1:-${default}}"
-  echo "${name}: installing version: ${version}" 1>&2
+  local coord=org.scalameta:metals_2.13
+  local version="${1:-${METALS_VERSION:-}}"
+  local spec="${coord}:latest.release"
+  [[ -n "${version}" ]] && spec="${coord}:${version}"
+  echo "${name}: installing ${spec}" 1>&2
 
-  local bin="${VIRTUAL_ENV:-.venv}/bin"
+  local bin="${HOME}/.local/share/coursier/bin"
+  mkdir -p "${bin}"
 
-  __install_scala_metals_emacs "${bin}" "${version}"
-  echo ${bin}/bloop
-  echo ${bin}/metals
+  __install_scala_metals_emacs "${bin}" "${spec}"
 
-  local config="${VIRTUAL_ENV:-.venv}"/postactivate/postactivate.d/${group}-${name}.sh
-  [[ ! -d $(dirname "${config}") ]] && mkdir -p $(dirname "${config}")
-  cat <<EOD > "${config}"
-#!/bin/bash
-
-export METALS_VERSION=${version}
-export METALS_HOME=${bin}
-EOD
-  chmod ugo+x "${config}"
-  echo "${config}"
+  hash -r
+  command -v metals-emacs && command -v bloop
 }
 
 function __install_scala_metals {
