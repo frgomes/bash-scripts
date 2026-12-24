@@ -13,6 +13,7 @@ sources:
   - _bmad-output/initiative-accomplish-vision/brainstorm-mise-provisioning-shape/brainstorm-mise-provisioning-shape.md
 companions: []
 after: ["epic-measured-baseline"]
+status: in-progress
 refined: true
 risk: medium
 ---
