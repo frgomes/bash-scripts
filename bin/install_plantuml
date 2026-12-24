@@ -1,41 +1,22 @@
 #!/bin/bash -eu
 
-function install_plantuml_binaries {
-  local self=$(readlink -f "${BASH_SOURCE[0]}")
-  local dir=$(dirname $self)
-
-  command -v curl >/dev/null 2>&1 || apt+ install curl
+function install_plantuml {
+  command -v cs >/dev/null 2>&1 && cs --version >/dev/null 2>&1 || install+ coursier
 
   local name=plantuml
-  local group=353
-  local releases=https://github.com/plantuml/plantuml/releases
-  local latest=${releases}/latest
-  local latest="$(curl -I ${latest} 2>/dev/null | grep -F location: | tr -d '[:cntrl:]' | cut -d' ' -f2 | sed -E 's|.*\/v(.*)$|\1|')"
-  echo "${name}: latest version: ${latest:-(not detected)}" 1>&2
-  local default="${PLANTUML_VERSION:-${latest:-1.2022.1}}"
-  local version="${1:-${default}}"
-  echo "${name}: installing version: ${version}" 1>&2
+  local version="${1:-${PLANTUML_VERSION:-}}"
 
-  local file=${name}-${version}.jar
-  local url=${releases}/download/v${version}/${file}
-  local folder=${name}-${version}
-  local subfolder=.
-  local symlinks=${name}
-  local bin="${VIRTUAL_ENV:-.venv}/bin"
+  local coord=net.sourceforge.plantuml:plantuml
+  local spec="${coord}:latest.release"
+  [[ -n "${version}" ]] && spec="${coord}:${version}"
+  echo "${name}: installing ${spec}" 1>&2
 
-  "${dir}"/bash_install_jar "${url}" "${file}" "${folder}" "(${symlinks})" "${bin}" "${subfolder}" # "--strip-components=1"
-
-  local config="${VIRTUAL_ENV:-.venv}"/postactivate/postactivate.d/${group}-${name}.sh
-  [[ ! -d $(dirname "${config}") ]] && mkdir -p $(dirname "${config}")
-  cat <<EOD > "${config}"
-#!/bin/bash
- 
-export PLANTUML_VERSION=${version}
-export PLANTUML_HOME=\${TOOLS_HOME:=\$HOME/tools}/${folder}
-EOD
-  chmod ugo+x "${config}"
-  echo "${config}"
+  local bin="${HOME}/.local/share/coursier/bin"
+  mkdir -p "${bin}"
+  cs bootstrap "${spec}" -o "${bin}/${name}" --force --quiet &&
+    hash -r && command -v "${name}"
 }
+
 
 function __install_plantuml {
   self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)

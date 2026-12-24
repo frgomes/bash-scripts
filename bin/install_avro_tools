@@ -1,0 +1,35 @@
+#!/bin/bash -eu
+
+function install_avro_tools {
+  command -v cs >/dev/null 2>&1 && cs --version >/dev/null 2>&1 || install+ coursier
+
+  local name=avro-tools
+  local version="${1:-${AVRO_VERSION:-}}"
+
+  local coord=org.apache.avro:avro-tools
+  local spec="${coord}:latest.release"
+  [[ -n "${version}" ]] && spec="${coord}:${version}"
+  echo "${name}: installing ${spec}" 1>&2
+
+  local bin="${HOME}/.local/share/coursier/bin"
+  mkdir -p "${bin}"
+  cs bootstrap "${spec}" -M org.apache.avro.tool.Main -o "${bin}/${name}" --force --quiet &&
+    hash -r && command -v "${name}"
+}
+
+
+function __install_avro_tools {
+  self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
+  grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
+    $cmd $*
+  done
+}
+
+
+if [ $_ != $0 ]; then
+  # echo "Script is being sourced: list all functions"
+  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
+else
+  # echo "Script is a subshell: execute last function"
+  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sed 's/()//' | tail -1) "$@"
+fi
