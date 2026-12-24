@@ -25,7 +25,7 @@ The 20 venv-pattern tools install through one generic verb — `install+` — wh
 
 ## Outcome
 
-A stranger's cold boot and the maintainer's typed word drive the same servant: `install+ kubectl` — or the boot chain's manifest — delivers the 20 tools with decision, power and choice at the user's fingertips, and the harness proves it on every re-run.
+A stranger's cold boot and the maintainer's typed word drive the same servant: the boot chain delivers its five runtimes at login, and `install+` — with the user's per-directory manifests served on cd — delivers the 20 with decision, power and choice at the user's fingertips, and the harness proves it on every re-run.
 
 ## OKRs
 
@@ -50,7 +50,7 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: `
 - **REQ-07 — gron ownership:** WHEN gron installs via `install+` (`aqua:tomnomnom/gron`), `install_data_tools` shall no longer install it; epic-sanctioned-expedients retires the file.
 - **REQ-08 — Alias batch (OKR-2):** WHEN the alias batch lands, azure-cli, databricks-cli, haskell, and android-sdk shall install via `install+` under registry discovery.
 - **REQ-09 — Closing state:** WHEN the epic closes, the 20 migrated tools shall resolve via mise shims with their `install_*` scripts gone.
-- **REQ-10 — Cold boot:** WHEN the epic closes, a stranger's cold boot shall deliver the 20 tools — the boot chain is a second caller of the verb's mechanism.
+- **REQ-10 — Cold boot:** WHEN the epic closes, a stranger's cold boot shall deliver the mechanism — the boot chain's five runtimes at login plus the user's per-directory manifests served on cd — not 20 global recordings; the boot chain is the replaying second caller and `install+` the sole deciding interface.
 
 ## Story Coverage Matrix
 
@@ -65,7 +65,7 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: `
 - The verb: `install+` is the sole install interface — registry discovery, `-C` chdir, `registry:` clash selector, ambiguity grep, transfer control on script-only names, warn-and-stop on clashes, fuzzy info on misses; kubectl installs as the registry-path proof; T5.3 checks the mise-installed kubectl.
 - The plain batch: the remaining 14 venv-pattern registry-covered scripts (the 19 minus the pilot's kubectl and the alias batch's four — `install_node` among them, which the boot chain already installs too), plus gron extracted from `install_data_tools`, install through `install+`; their scripts are retired.
 - The alias batch: azure-cli, databricks-cli, haskell, and android-sdk install through `install+` under registry discovery — the registry IS the mapping; no maintained alias table.
-- The closing state: all 20 tools resolve via mise shims with their `install_*` scripts gone, and a stranger's cold boot delivers them — the boot chain drives the same mechanism (second caller).
+- The closing state: all 20 tools resolve via mise shims with their `install_*` scripts gone, and a stranger's cold boot delivers them through the mechanism — the boot chain's five at login plus the user's per-directory manifests served on cd; the boot chain is the replaying second caller.
 - The harness re-passes light and heavy after every story (INV-1).
 
 ## Boundaries
@@ -94,4 +94,5 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: `
 - Decision (2026-12-23, brainstorm): the split re-cuts — the pilot story is the `install+` verb itself (kubectl its first registry-path proof); the plain and alias batches are validation corpora installed THROUGH the verb. The lane logic stands (the pilot owns the verb, each batch `after` the previous), but the config is per-directory and user-directed — the accumulating home-level `mise.toml` premise is gone.
 - Decision (2026-12-23, brainstorm): assumptions dissolved. ① haskell→ghcup: whatever the registry says `ghc` maps to — not our pick. ② node's dual provisioning: boot chain and project config are different territories; with hybrid recording they are non-competing.
 - Decision (2026-12-23, brainstorm): the surviving first-era `install_*` scripts get their own epic (epic-legacy-install-scripts, stub seeded) — their arbitrary decisions (stale pins, venv-era remnants, desktop semantics) get revisited and taken down; every clash warning is that epic's work radar (maintainer).
-- Assumption: the boot-chain second-caller mechanism (REQ-10) is undetermined — whether the manifest extends the boot chain's existing `mise use -g` pattern or loop-calls `install+`; confirm before S3's refine.
+- Assumption: the boot-chain second-caller mechanism (REQ-10) is undetermined — whether the manifest extends the boot chain's existing `mise use -g` pattern or loop-calls `install+`; confirm before S3's refine. *(Confirmed 2026-12-24: the boot chain extends its existing `mise use -g` pattern — the committed five-loop at `direnv+mise.sh:51`; `install+` stays the sole deciding interface. REQ-10 reworded; see the fold-back Decision below.)*
+- Decision (2026-12-24, fold-back): the brainstorm's settled decisions fold into the tree — S2 refined onto them, REQ-10 reworded. Recording home: per-directory, user-typed — `install+` records the CWD's (or `-C`-directed) `mise.toml` and deploys the plumbing; the accumulating-home premise stays dead; the `-g` door (brainstorm Q1-d) was never adopted — the verb carries no `-g`, and a global claim is the user's own config (two-file framing). Cold boot: delivery is the mechanism — the boot chain's five at login plus per-directory manifests served on cd — not 20 global recordings; the boot chain is the replaying second caller. The fate sweep's non-20 fates fold through the siblings: cell-3 shims and cell-4 tarballs → epic-sanctioned-expedients; dropped apps → epic-retirement-sweep; this epic's scope stays the 20 plus gron.
