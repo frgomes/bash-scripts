@@ -42,7 +42,7 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 ## Requirements
 
 - **REQ-01 — The JVM lane (OKR-2):** WHEN the JVM lane lands, bfg, plantuml, scala_metals, and avro-tools shall install via coursier shims — their scripts carrying no venv, apt, or arch-mapping code.
-- **REQ-02 — The cell-3 shim:** WHEN a cell-3 tool installs, the repo's `mise.toml` shall carry `[tools] coursier` and `[env] _.path` naming the launcher directory, the script bootstrapping and invoking `cs`.
+- **REQ-02 — The cell-3 shim:** WHEN a cell-3 tool installs, the populated `mise.toml` — the end user's file, gitignored in this repo, populated where the user asks — shall carry `[tools] coursier` and `[env] _.path` naming the launcher directory, the script bootstrapping and invoking `cs`.
 - **REQ-03 — The jupyter lane (OKR-2):** WHEN jupyter installs, it shall install via `uv tool` delegation — `uv tool install jupyterlab --with pip` — carrying the `install_lsp_markdown` verify tail.
 - **REQ-04 — The almond kernel:** WHEN jupyter installs, the almond kernel shall install through the `cs` shim and prove itself by its kernelspec directory.
 - **REQ-05 — The aim-6 tarball:** WHEN dbeaver installs, the official tarball shall unpack under `TOOLS_HOME` with a `~/bin` symlink and a `.desktop` file — no root, no package manager.
@@ -55,13 +55,13 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** — the JVM lane | bfg, plantuml, scala_metals, and avro-tools land on coursier shims; ammonite joins via `cs install ammonite`; the repo's `mise.toml` is born (`[tools] coursier` + `[env] _.path`); avro-tools extracts to its own script; rq's function drops; `install_data_tools` retires; `bash_install_app` and `bash_install_jar` die | REQ-01, REQ-02, REQ-06, REQ-07, REQ-08 | INV-1, INV-2, INV-3 | OKR-2 |
+| **S1** — the JVM lane | bfg, plantuml, scala_metals, and avro-tools land on coursier shims; ammonite joins via `cs install ammonite`; the user's populated `mise.toml` carries `[tools] coursier` + `[env] _.path` (gitignored — the library populates, never requires); avro-tools extracts to its own script; rq's function drops; `install_data_tools` retires; `bash_install_app` and `bash_install_jar` die | REQ-01, REQ-02, REQ-06, REQ-07, REQ-08 | INV-1, INV-2, INV-3 | OKR-2 |
 | **S2** — the jupyter lane | jupyter (`uv tool install jupyterlab --with pip`) delegates via `uv tool` with the exemplar verify tail; the almond kernel installs through the `cs` shim; jupyter's venv-era wiring dies | REQ-03, REQ-04 | INV-1, INV-2, INV-3 | OKR-2 |
 | **S3** — the aim-6 tarball path and closing state | dbeaver rebuilds on the official tarball (TOOLS_HOME + `~/bin` symlink + `.desktop`); the closing state is proven; the cold-user harness re-pass closes the epic | REQ-05, REQ-09 | INV-1, INV-2, INV-3 | OKR-2 |
 
 ## Done when
 
-- The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; their scripts carry no venv, apt, or arch-mapping code; the repo's `mise.toml` records `[tools] coursier` and carries the launcher directory on PATH via `[env] _.path`; `bash_install_app` is gone.
+- The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; their scripts carry no venv, apt, or arch-mapping code; the populated `mise.toml` (the end user's file — gitignored in this repo) records `[tools] coursier` and carries the launcher directory on PATH via `[env] _.path`; `bash_install_app` is gone.
 - The jupyter lane: jupyter installs via `uv tool` — the maintainer's one command, `uv tool install jupyterlab --with pip` — with the verify tail (`hash -r`, resolution check, version print) per the `install_lsp_markdown` exemplar; the almond Scala kernel installs through the `cs` shim and proves itself by its kernelspec directory.
 - The aim-6 tarball: dbeaver installs on the aim-6 convention: official tarball under `TOOLS_HOME`, `~/bin` symlink, `.desktop` file, no root, no package manager.
 - `bin/install_data_tools` is gone: avro-tools extracts to its own coursier-backed script and rq's function drops with it — the file retires in the JVM lane (gron already left in epic-mise-migration); `bash_install_jar` dies with its last caller (bfg, plantuml, avro-tools).
@@ -75,8 +75,7 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 - Non-goal: the kubernetes applications (superset, pulsar, kafka) — the new category, addressed later (maintainer, 2026-12-24); their venv-era scripts stay in `bin/` untouched, and pulsar keeps `bash_install_tar` alive.
 - Touch point: `bin/install_lsp_markdown` — the exemplar pattern source; owner: this epic (read-only reference).
 - Touch point: `bin/bash_install_tar` — dbeaver's aim-6 rewrite retires its call; pulsar — the kubernetes-applications category's — is tar's last caller; tar dies there. `bash_install_zip` dies in epic-retirement-sweep (terraform_libvirt).
-- Must not change: `bin/install+` — the frozen verb, exercised never edited; the boot chain (`direnv+mise.sh` + the global mise config) — the committed five stand verbatim; the repo's `mise.toml` is per-directory and additive.
-- Must not change: `test-vision.sh` — T7.1's floor (≥150) absorbs the count changes; the harness is untouched.
+- Must not change: `bin/install+` — the frozen verb, exercised never edited; the boot chain (`direnv+mise.sh` + the global mise config) — the committed five stand verbatim. The end user holds `.envrc` and `mise.toml` — the library populates them where the user asks and requires neither (both gitignored in this repo); `direnv+mise.sh` alone populates the global config. `test-vision.sh` is untouched — T7.1's floor (≥150) absorbs the count changes; the harness is untouched.
 
 ## References
 
@@ -99,6 +98,7 @@ Every remaining `install_*` tool installs the way its fate-table row says — no
 - Decision (2026-12-24, maintainer): the three-story split — story 1 the JVM lane, story 2 the delegation lane, story 3 the aim-6 tarball path and closing state; hitl on story 3 only (the cold-user harness re-pass); the calc pair held out (Open question below).
 - Decision (2026-12-24, maintainer): jupyter = `uv tool install jupyterlab --with pip` — the one command, verified on the machine (jupyterlab 4.7.0; pip in the tool env; `jupyter-lab` the linked entry point — bare `jupyter` is not on PATH). The almond kernel stays (REQ-04), riding the cell-3 shim, its tail a kernelspec-directory check; the drop option was flagged and not taken.
 - Decision (2026-12-24, maintainer): the coursier launcher directory rides onto PATH via the repo's `mise.toml` `[env] _.path` — not a launcher symlink, not `--install-dir`, not `~/.bashrc` (the boot chain is frozen; mise owns the env layer). Settles the fate map's cell-3 open question; proven on mise 2026.12.15 (`[env] PATH` is the issue-2442 trap — it drops the directory).
+- Decision (2026-12-24, maintainer, superseding): the end user holds `.envrc` and `mise.toml`, not the library — the library responds to user demands, populating `mise.toml` under the directory the user chooses (CWD or `-C`) and requiring it under no specific location; `direnv+mise.sh` alone populates `~/.config/mise/config.toml`. The committed pair is removed and gitignored (`/.envrc`, `/mise.toml`); the decision is recorded in README's Environment section. The guard hardens to `command -v cs && cs --version || install+ coursier` — the versionless-shim edge now self-heals. The `_.path` mechanism above stands; only the file's owner moved.
 - Decision (2026-12-24): the cell-4 tarball-convention run (brainstorm-tarball-convention/ideas.md) is adopted for dbeaver's aim-6 shape; wabt rides epic-retirement-sweep's drop (pulsar and kafka moved to the kubernetes-applications category, 2026-12-24); the calc pair is held out (Open question below).
 - Decision (2026-12-24): INV-1's literal is aligned to the reconciled wording — epic-mise-migration's close act ① extends to this epic's copy (T0.2 the sole by-design FAIL; light and heavy after every story; counts matching the recorded re-pass).
 - Decision (2026-12-24): the commitizen clause leaves the Done-when — commitizen exited in epic-mise-migration (memlog 50); superset was the Python app (inventory Bucket 3) and then moved to the kubernetes-applications category (2026-12-24) — the seeded `bun -g` clause is dead twice over.
