@@ -9,7 +9,7 @@ function __install_jupyter_worker {
   python3 -m pip install --upgrade pip
   python3 -m pip install --upgrade pygments jupyter
 
-  command -v coursier > /dev/null 2>&1 || ${dir}/install_coursier
+  command -v coursier > /dev/null 2>&1 || install+ coursier
   coursier launch --fork almond:${ALMOND_VERSION} -- --install --force
 
   ##XXX python3 -m pip install --upgrade --force jupyter_contrib_nbextensions jupyter_nbextensions_configurator

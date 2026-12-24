@@ -4,7 +4,7 @@ function __install_scala_metals_worker() (
   local bin="${1}"
   local version="${2}"
 
-  command -v coursier > /dev/null 2>&1 || ${dir}/install_coursier
+  command -v coursier > /dev/null 2>&1 || install+ coursier
   ## coursier install --dir "${bin}" metals
   coursier bootstrap \
      --java-opt -Xss4m \
