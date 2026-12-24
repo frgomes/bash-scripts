@@ -3,7 +3,7 @@ title: 'The install+ verb pilot: registry discovery, ladder, hybrid recording â€
 type: feature
 ticket: '1'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '010f5699203e41ad21826ffecbf2f89b382f85db'
 route: full
 route_source: auto
