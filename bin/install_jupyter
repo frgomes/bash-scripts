@@ -9,8 +9,23 @@ function __install_jupyter_worker {
   python3 -m pip install --upgrade pip
   python3 -m pip install --upgrade pygments jupyter
 
-  command -v coursier > /dev/null 2>&1 || install+ coursier
-  coursier launch --fork almond:${ALMOND_VERSION} -- --install --force
+  command -v cs > /dev/null 2>&1 && cs --version > /dev/null 2>&1 || install+ coursier
+
+  local bin="${HOME}/.local/share/coursier/bin"
+  mkdir -p "${bin}"
+
+  # the launcher directory rides the user's PATH via the populated
+  # mise.toml's [env] _.path — ensure the layer, then serve it here
+  if grep -q '_.path' mise.toml 2>/dev/null; then
+    :
+  elif grep -q '^\[env\]' mise.toml 2>/dev/null; then
+    sed -i "s|^\[env\]|[env]\n_.path = \"~/.local/share/coursier/bin\"|" mise.toml
+  else
+    printf '\n[env]\n_.path = "~/.local/share/coursier/bin"\n' >> mise.toml
+  fi
+  export PATH="${bin}:${PATH}"
+
+  cs launch --fork almond:${ALMOND_VERSION} -- --install --force
 
   ##XXX python3 -m pip install --upgrade --force jupyter_contrib_nbextensions jupyter_nbextensions_configurator
 
