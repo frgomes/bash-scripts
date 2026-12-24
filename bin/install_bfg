@@ -10,21 +10,6 @@ function install_bfg {
   local spec="${coord}:latest.release"
   [[ -n "${version}" ]] && spec="${coord}:${version}"
   echo "${name}: installing ${spec}" 1>&2
-
-  local bin="${HOME}/.local/share/coursier/bin"
-  mkdir -p "${bin}"
-
-  # the launcher directory rides the user's PATH via the populated
-  # mise.toml's [env] _.path — ensure the layer, then serve it here
-  if grep -q '_.path' mise.toml 2>/dev/null; then
-    :
-  elif grep -q '^\[env\]' mise.toml 2>/dev/null; then
-    sed -i "s|^\[env\]|[env]\n_.path = \"~/.local/share/coursier/bin\"|" mise.toml
-  else
-    printf '\n[env]\n_.path = "~/.local/share/coursier/bin"\n' >> mise.toml
-  fi
-  export PATH="${bin}:${PATH}"
-
   cs bootstrap "${spec}" -o "${bin}/${name}" --force --quiet &&
     hash -r && command -v "${name}"
 }
