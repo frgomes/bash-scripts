@@ -24,6 +24,15 @@ This package aims to be convenient in these aspects:
 9. Opinionated installation of packages useful by Emacs.
 
 
+## Environment
+
+This library responds to user demands; the end user holds `.envrc` and `mise.toml`, not the library. `install+ <tool>` populates `mise.toml` under the directory the user chooses — the current one, or `-C <dir>` — and the library never decides that location, nor requires either file under any specific one. The user drives their creation and changes; the library reacts.
+
+The global configuration, `~/.config/mise/config.toml`, is populated by `direnv+mise.sh` alone — nothing else.
+
+This repository never requires `.envrc` or `mise.toml`: both are gitignored, so a populated pair in the working tree stays the user's runtime artifact, never the tree's.
+
+
 ## Requirements
 
 * Debian or Ubuntu or openSUSE or Fedora or [maybe your preferred distribution?](docs/distros.md) ([contribute](docs/contribute.md)) 
@@ -36,10 +45,6 @@ This package aims to be convenient in these aspects:
 source ~/workspace/bash-scripts/bashrc  ## see installation procedure below
 
 ## Installed globally, provided by your operating system
-$ python3 --version
-Python 3.13.18
-
-## Installed globally, provided by your operating system
 $ which python3 && python3 --version
 /usr/bin/python3
 Python 3.13.18
@@ -48,6 +53,11 @@ Python 3.13.18
 $ which uv && uv --version
 /home/rgomes/.local/share/mise/installs/uv/latest/.mise-bins/uv
 uv 0.14.0 (x86_64-unknown-linux-gnu)
+
+$ which bun && bun --version
+/home/rgomes/.local/share/mise/installs/bun/global/bin/bun
+1.5.0
+
 $ which node && node --version
 /home/rgomes/.local/share/mise/installs/node/global/bin/node
 v26.15.0
@@ -56,7 +66,9 @@ v26.15.0
 
 ## Installation
 
-> WARNING ::: WARNING ::: WARNING ::: **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
+> WARNING ::: WARNING ::: WARNING WILL ROBINSON :::
+
+**Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
 ```bash
 #!/usr/bin/env sh
@@ -70,6 +82,8 @@ Open a new terminal session and enjoy!
 
 ## For the impatient
 
-> WARNING ::: WARNING ::: WARNING ::: **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
+> WARNING ::: WARNING ::: WARNING WILL ROBINSON :::
+
+**Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
     curl -s https://raw.githubusercontent.com/frgomes/bash-scripts/master/unsafe/bashrc-up | bash
