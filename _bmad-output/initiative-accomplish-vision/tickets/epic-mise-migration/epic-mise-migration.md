@@ -13,7 +13,7 @@ sources:
   - _bmad-output/initiative-accomplish-vision/brainstorm-mise-provisioning-shape/brainstorm-mise-provisioning-shape.md
 companions: []
 after: ["epic-measured-baseline"]
-status: in-progress
+status: done
 refined: true
 risk: medium
 ---
@@ -36,7 +36,7 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: t
 
 ## Invariants
 
-- **INV-1 — Harness gate:** No epic shall close while `test-vision.sh`, run from its repo-root copy on the cold user, reports any FAIL.
+- **INV-1 — Harness gate:** No epic shall close while `test-vision.sh`, run from its repo-root copy, reports any FAIL beyond T0.2 — the by-design maintainer-HOME marker (the check asks whether HOME is the maintainer's; it fails by design on the maintainer's machine and passes on the cold user, where the run reports zero FAILs). The gate is the re-pass itself: light and heavy after every story, T0.2 the sole FAIL, the counts matching the recorded re-pass.
 - **INV-2 — Aim drift:** IF shipped behavior contradicts README's nine aims, THEN the harness or the aims text shall change before the owning epic closes.
 - **INV-3 — No root, no distro:** Migrated and rewritten installers shall not invoke sudo or the distro package manager.
 
@@ -49,7 +49,7 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: t
 - **REQ-05 — Hybrid recording:** WHEN the verb installs, the recorded form shall follow the hybrid: channel by default, pin only on an explicit version argument.
 - **REQ-06 — Plain batch (OKR-2):** WHEN the plain batch lands, the 14 remaining bucket-① scripts and gron shall install via `install+` and retire their install scripts.
 - **REQ-07 — gron ownership:** WHEN gron installs via `install+` (`aqua:tomnomnom/gron`), `install_data_tools` shall no longer install it; epic-sanctioned-expedients retires the file.
-- **REQ-08 — Alias batch (OKR-2):** WHEN the alias batch lands, azure-cli, databricks-cli, haskell, and android-sdk shall install via `install+` under registry discovery.
+- **REQ-08 — Alias batch (OKR-2):** WHEN the alias batch lands, azure-cli, databricks-cli, ghc, and android-sdk shall install via `install+` under registry discovery.
 - **REQ-09 — Closing state:** WHEN the epic closes, the 20 migrated tools shall resolve via mise shims with their `install_*` scripts gone.
 - **REQ-10 — Cold boot:** WHEN the epic closes, a stranger's cold boot shall deliver the mechanism — the boot chain's five runtimes at login plus the user's per-directory manifests served on cd — not 20 global recordings; the boot chain is the replaying second caller and `install+` the sole deciding interface.
 
@@ -59,13 +59,13 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: t
 | --- | --- | --- | --- | --- |
 | **S1** — the `install+` verb pilot | the verb exists as the sole interface with all five cells behaving per the map; kubectl installs as the registry-path proof; `install_kubectl` retires; T5.3 verifies the mise-installed kubectl | REQ-01, REQ-02, REQ-03, REQ-04, REQ-05 | INV-1, INV-2, INV-3 | OKR-2 |
 | **S2** — the plain batch | the 14 remaining bucket-① scripts and gron install through the verb — its registry path at scale; their scripts retire; `install_data_tools` drops gron | REQ-06, REQ-07 | INV-1, INV-2, INV-3 | OKR-2 |
-| **S3** — the alias batch and closing state | azure-cli, databricks-cli, haskell, android-sdk install through the verb under discovery; all 20 tools resolve via mise shims; the boot chain becomes a second caller so cold boot delivers | REQ-08, REQ-09, REQ-10 | INV-1, INV-2, INV-3 | OKR-2 |
+| **S3** — the alias batch and closing state | azure-cli, databricks-cli, ghc, android-sdk install through the verb under discovery; all 20 tools resolve via mise shims; the boot chain becomes a second caller so cold boot delivers | REQ-08, REQ-09, REQ-10 | INV-1, INV-2, INV-3 | OKR-2 |
 
 ## Done when
 
 - The verb: `install+` is the sole install interface — registry discovery, `-C` chdir, `registry:` clash selector, ambiguity grep, transfer control on script-only names, warn-and-stop on clashes, fuzzy info on misses; kubectl installs as the registry-path proof; T5.3 checks the mise-installed kubectl.
 - The plain batch: the remaining 14 venv-pattern registry-covered scripts (the 19 minus the pilot's kubectl and the alias batch's four — `install_node` among them, which the boot chain already installs too), plus gron extracted from `install_data_tools`, install through `install+`; their scripts are retired.
-- The alias batch: azure-cli, databricks-cli, haskell, and android-sdk install through `install+` under registry discovery — the registry IS the mapping; no maintained alias table.
+- The alias batch: azure-cli, databricks-cli, ghc, and android-sdk install through `install+` under registry discovery — the registry IS the mapping; no maintained alias table.
 - The closing state: all 20 tools resolve via mise shims with their `install_*` scripts gone, and a stranger's cold boot delivers them through the mechanism — the boot chain's five at login plus the user's per-directory manifests served on cd; the boot chain is the replaying second caller.
 - The harness re-passes light and heavy after every story (INV-1).
 
@@ -97,3 +97,4 @@ A stranger's cold boot and the maintainer's typed word drive the same servant: t
 - Decision (2026-12-23, brainstorm): the surviving first-era `install_*` scripts get their own epic (epic-legacy-install-scripts, stub seeded) — their arbitrary decisions (stale pins, venv-era remnants, desktop semantics) get revisited and taken down; every clash warning is that epic's work radar (maintainer).
 - Assumption: the boot-chain second-caller mechanism (REQ-10) is undetermined — whether the manifest extends the boot chain's existing `mise use -g` pattern or loop-calls `install+`; confirm before S3's refine. *(Confirmed 2026-12-24: the boot chain extends its existing `mise use -g` pattern — the committed five-loop at `direnv+mise.sh:51`; `install+` stays the sole deciding interface. REQ-10 reworded; see the fold-back Decision below.)*
 - Decision (2026-12-24, fold-back): the brainstorm's settled decisions fold into the tree — S2 refined onto them, REQ-10 reworded. Recording home: per-directory, user-typed — `install+` records the CWD's (or `-C`-directed) `mise.toml` and deploys the plumbing; the accumulating-home premise stays dead; the `-g` door (brainstorm Q1-d) was never adopted — the verb carries no `-g`, and a global claim is the user's own config (two-file framing). Cold boot: delivery is the mechanism — the boot chain's five at login plus per-directory manifests served on cd — not 20 global recordings; the boot chain is the replaying second caller. The fate sweep's non-20 fates fold through the siblings: cell-3 shims and cell-4 tarballs → epic-sanctioned-expedients; dropped apps → epic-retirement-sweep; this epic's scope stays the 20 plus gron.
+- Decision (2026-12-24, epic close): the epic closes on the maintainer's word — all five Done-when bullets met and proven (the verb: S1/2.1 done; the plain batch: S2/2.2; the alias batch and closing state: S3/2.3; 20/20 resolve via mise shims; the cold boot delivers; the harness re-passes exact after every story). The close's reconciliations: ① INV-1's wording reconciled to the recorded practice — deferred-work F9's settling act (T0.2's by-design maintainer-HOME FAIL is the sole FAIL; the cold-user run zero-FAIL; the counts match the recorded re-pass) — in this epic's and the initiative's copies; SC-1's zero-FAIL wording stays as E1's closed record. ② haskell → ghc in REQ-08, the coverage matrix, and Done-when — the S3 review's F2 park (the registry carries a ghc line, no haskell line); Note ①'s dissolved assumption stays as history. ③ The cell-4 tarball-convention brainstorm stays open — it rides epic-sanctioned-expedients per the fold-back; its run adoption is E3's refine work. ④ Stories 2.2 and 2.3 marked done on the close — the hitl waivers and the verification transcripts are their acceptance records. INV-2 held (no aims-text drift); INV-3 held (no sudo, no distro PM). The remaining deferred-work entries (the verb's tail, kubectl_stats, the memlog citation convention, the coursier guards) ride E3/E4.

@@ -3,7 +3,7 @@ title: 'The plain batch: fourteen bucket-① scripts and gron install through in
 type: feature
 ticket: '2'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '64d82c4e72fed783e4947957cb3040a2024b1ba9'
 route: full
 route_source: auto
@@ -73,7 +73,7 @@ context:
 - [x] `bin/install_data_tools` -- delete the `install_gron` function (L94-145); avro-tools/rq/dispatcher untouched -- REQ-07 gron ownership
 - [x] `bin/bash_install_npm` L16, `bin/install_jupyter` L12, `bin/install_scala_metals` L7 -- re-point the fallbacks to `install+ node` / `install+ coursier` -- retirement fallout, mechanical (S1 precedent; memlog 45)
 - [x] 13 × `bin/install_lsp_*` L6 -- delete the unconditional `${dir}/install_node` line -- REQ-06 retirement fallout; boot provides node (64d82c4); OQ-1 resolved (a)
-- [ ] HITL checkpoint -- the maintainer types each `install+ <tool>` (scala/terraform via `registry:`) in the directory they name; the builder inspects the results -- the recording home is the user's word (story Notes)
+- [x] HITL checkpoint -- the maintainer types each `install+ <tool>` (scala/terraform via `registry:`) in the directory they name; the builder inspects the results -- the recording home is the user's word (story Notes). **WAIVED (maintainer, 2026-12-24)** -- "skip that, tested many times"; the `-C`-driven battery and the recorded installs stand as the proof (F3's reasoning)
 - [x] Edge cases -- exercise every matrix row through the Verification commands (harness + CLI are this repo's test vehicle)
 
 **Acceptance Criteria:**
@@ -94,6 +94,7 @@ context:
 - 2026-12-24 (main session, step-03 close): R6 expectation refined by battery evidence — 11 of 15 resolve via a same-named shim; 4 ship differently-named executables that resolve too (coursier→`cs` at `installs/coursier/2.1.27/bin/cs`; maven→`mvn` at `installs/maven/3.10.3/apache-maven-3.10.3/bin/mvn`; spark→`spark-submit`/`pyspark`; rust→`cargo`/`rustc` via boot rustup). `mise current` proves all 4 installed and active (maven 3.10.3, spark 4.1.1). The row's intent (each resolves via a mise shim) holds; the probe name was the defect.
 - 2026-12-24 (main session, step-03 close): data_tools seam grep fixed — the plan's `^function (install_avro_tools|install_rq)$` anchored `$`, but the declarations end ` {` (install_avro_tools L3, install_rq L43 confirmed in the file). The code was right; the command was malformed. Pattern now `^function install_(avro_tools|rq)` → 0 and 2.
 - 2026-12-24 (main session, step-03 close): harness runs require an activated shell — `eval "$(mise activate bash)"` (AGENTS.md subshell rule). A bare subshell lacks the shim dir and skips T1.4 (bun), scoring 22/1/9 instead of the plan's 23/1/8; activated, light = 23/1/8 and heavy = 31/1/5, both exact, sole FAIL T0.2 by design. Status in-progress → in-review (step-04).
+- 2026-12-24 (main session, maintainer's word): HITL checkpoint WAIVED -- "skip that, tested many times." The checkbox closes on the maintainer's waiver; the `-C`-driven battery (the `-C`-directed directory IS the typed directory's manifest — F3) and the 15 recorded installs stand as the proof. The plan's status is unchanged (built); the story's hitl gate is satisfied.
 
 ## Review Triage Log
 
