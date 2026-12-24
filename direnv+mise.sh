@@ -51,7 +51,7 @@ function __mise_install_user_global_applications {
   for core in rust@stable uv@latest bun@latest node@lts java@lts ;do
     ${HOME}/.local/bin/mise use -g ${core}
   done
-  export PATH="${PATH}:${HOME}/.local/share/mise/installs/rust/stable:${HOME}/.local/share/mise/installs/uv/global/.mise-bins:${HOME}/.local/share/mise/installs/bun/global/bin:${HOME}/.local/share/mise/installs/node/global/bin:${HOME}/.local/share/mise/installs/java/global/bin"
+  export PATH="${PATH}:${HOME}/.local/share/mise/installs/rust/stable:${HOME}/.local/share/mise/installs/uv/global/.mise-bins:${HOME}/.local/share/mise/installs/bun/global/bin:${HOME}/.local/share/mise/installs/node/global/bin:${HOME}/.local/share/mise/installs/java/global/bin:${HOME}/.local/share/coursier/bin"
 }
 __mise_direnv_install
 __mise_install
