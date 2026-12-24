@@ -35,17 +35,17 @@ Exact registry matches (15): clickhouse (`vfox:jdx/vfox-clickhouse`), coursier (
 | `install_plantuml` | plantuml (jar) | **coursier** (sanctioned expedient) |
 | `install_scala_metals` | metals | **coursier** (sanctioned expedient) |
 | `install_jupyter` | jupyter | **`uv tool`** delegation |
-| `install_data_tools` | avro-tools (jar) + rq (python) + gron | **splits three ways — all now decided:** gron → `mise.toml` (registry: `aqua:tomnomnom/gron`); avro-tools → **coursier**; rq → **`uv tool`** |
+| `install_data_tools` | avro-tools (jar) + rq (python) + gron | **splits three ways — all now decided:** gron → `mise.toml` (registry: `aqua:tomnomnom/gron`); avro-tools → **coursier**; rq → **drop (2026-12-24 — ledger 6)** |
 | `install_dbeaver` | dbeaver | **KEEP — aim-6 rewrite:** the only bucket-2 file fitting an existing aim; rebuild on the official-tarball convention (like firefox/thunderbird), venv wiring dropped |
-| `install_kafka` | kafka | **DROP** — broker distribution; podman (aim 3) covers container-run kafka; git makes it reversible |
-| `install_pulsar` | pulsar | **DROP** — same reasoning |
+| `install_kafka` | kafka | **kubernetes applications (2026-12-24 — ledger 7)** — deferred, addressed later; kept, not dropped (the podman rationale superseded) |
+| `install_pulsar` | pulsar | **kubernetes applications (2026-12-24 — ledger 6)** — deferred, addressed later; kept, not dropped |
 | `install_wabt` | wabt | **DROP** — niche; same reversibility argument |
 | `install_terraform_libvirt` | provider glue | **DROP** — not an application; the wiring belongs in terraform's own configuration |
 
 ## Bucket 3 — the pattern is already commented out (2)
 
 - `install_commitizen:29` (`##XXX`) — commitizen is an npm package: the delegation pattern (`bun install -g commitizen`, per the `install_lsp_markdown` exemplar) fits without any registry entry.
-- `install_superset:11` (`##FIXME`) — Python app; `uv tool`-style delegation is the analogous candidate.
+- `install_superset:11` (`##FIXME`) — Python app; → **kubernetes-applications category (2026-12-24 — ledger 6)**, deferred.
 
 ## Related family members (not the `postactivate.d` line, but venv-born)
 
@@ -60,6 +60,8 @@ Exact registry matches (15): clickhouse (`vfox:jdx/vfox-clickhouse`), coursier (
 3. **`venv_tool`: RETIRE (maintainer, 2026-12-22)** — verified zero references anywhere in the repo (grep, 2026-12-22; only its own git history), so nothing needs re-pointing.
 4. **`bash_install_*`: still open** — the venv-defaulted `bin` lines are now a concrete input to the fate decision.
 5. **The last five: DECIDED (maintainer, 2026-12-22, proposal accepted)** — drop terraform_libvirt, kafka, pulsar, wabt; keep dbeaver on an aim-6 tarball rewrite. **The venv-pattern workstream now has zero open files: all 31 carry a fate.**
+6. **rq: DROP; superset + pulsar: kubernetes applications (maintainer, 2026-12-24)** — rq drops outright: the `uv tool` routing dies with it, `__install_rq` leaves with `install_data_tools`, and the file's retirement (plus `bash_install_jar`'s death — its last caller leaves with avro-tools' extraction) rides epic-sanctioned-expedients' JVM lane. Superset and pulsar move to a new kubernetes-applications category, addressed later — superset leaves the delegation lane, pulsar leaves the drop list (kept, deferred); their venv-era scripts stay in `bin/`, and pulsar keeps `bash_install_tar` alive — tar dies with the category.
+7. **kafka joins the kubernetes-applications category (maintainer, 2026-12-24)** — kafka leaves epic-retirement-sweep's drop list with pulsar; the category is superset, pulsar, and kafka, addressed later. E4's drops shrink to wabt and terraform_libvirt.
 
 ## Final tally — every venv-pattern file has a fate
 
@@ -67,9 +69,10 @@ Exact registry matches (15): clickhouse (`vfox:jdx/vfox-clickhouse`), coursier (
 |---|---|
 | **Migrate to `mise.toml`, retire** | the 19 bucket-① scripts, plus gron (inside `install_data_tools`) — 20 registry-backed tools |
 | **Coursier expedient** | bfg, plantuml, scala_metals, avro-tools (inside `install_data_tools`) |
-| **Delegation (`uv tool` / `bun -g`)** | jupyter, rq (inside `install_data_tools`), commitizen, superset |
+| **Delegation (`uv tool` / `bun -g`)** | jupyter — rq dropped and superset moved to kubernetes applications (2026-12-24); commitizen exited |
 | **Aim-6 tarball rewrite** | dbeaver |
-| **Drop** | kafka, pulsar, wabt, terraform_libvirt |
+| **Drop** | wabt, terraform_libvirt — pulsar and kafka moved to kubernetes applications (2026-12-24) |
+| **Kubernetes applications (deferred)** | superset, pulsar, kafka — the new category, addressed later (2026-12-24) |
 | **Retire outright** | `venv_tool` (zero references, verified) |
 
 The only venv-family item still open is the standing **`bash_install_*` fate** — its five helpers' `${VIRTUAL_ENV:-.venv}/bin` defaults are now concrete input to that decision, not a separate question. The ~22 sibling `bin="${VIRTUAL_ENV:-.venv}/bin"` lines inside the installers above disappear with each script's rewrite.

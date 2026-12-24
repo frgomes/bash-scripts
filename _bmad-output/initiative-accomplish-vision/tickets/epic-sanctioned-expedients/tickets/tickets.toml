@@ -1,0 +1,53 @@
+# The sanctioned expedients' agreed stories, in build order.
+# Cut 2026-12-24 from the fate map + the maintainer's split decision;
+# revised 2026-12-24 (maintainer): rq drops outright and superset/pulsar/kafka
+# move to a kubernetes-applications category (addressed later) — with
+# avro-tools extracted in story 1, install_data_tools empties there, so
+# its retirement and bash_install_jar's death ride the JVM lane (the fate
+# map's die-with-last-caller principle); the closing story keeps dbeaver
+# and the closing-state proof.
+
+[[entry]]
+id = 1
+type = "story"
+title = "The JVM lane: bfg, plantuml, scala_metals, avro-tools, and ammonite install via coursier shims; the repo's mise.toml is born; install_data_tools, bash_install_app, and bash_install_jar die"
+description = "The five JVM tools leave the venv behind: bfg, plantuml, scala_metals, and avro-tools land on coursier shims, ammonite joins by `cs install ammonite`, the repo's `mise.toml` is born (`[tools] coursier` + `[env] _.path`), and the venv-era machinery dies with them — `bash_install_app` with ammonite, `bash_install_jar` with avro-tools' extraction, `install_data_tools` emptied by the avro extraction and rq's drop. The harness re-passes light and heavy (INV-1)."
+verify = "bfg/plantuml/metals-emacs/bloop/avro-tools/amm resolve via `cs`; the repo's `mise.toml` records coursier + the launcher directory; `install_data_tools`, `bash_install_app`, `bash_install_jar` are gone (T7.1 = 166); the harness re-passes."
+covers = ["REQ-01", "REQ-02", "REQ-06", "REQ-07", "REQ-08"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_bfg", "bin/install_plantuml", "bin/install_scala_metals", "bin/install_ammonite", "bin/install_data_tools", "bin/bash_install_app", "bin/bash_install_jar", "bin/install+", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "The jupyter lane: jupyter installs with the maintainer's one command on `uv tool`; the almond kernel rides the `cs` shim"
+description = "jupyter installs with the maintainer's one command — `uv tool install jupyterlab --with pip` — with the `install_lsp_markdown` verify tail; the almond kernel rides story 1's `cs` shim and proves itself by its kernelspec directory; jupyter's venv-era wiring dies. rq dropped and superset deferred to the kubernetes-applications category (2026-12-24), so the lane is jupyter and almond alone. The harness re-passes (INV-1)."
+verify = "`jupyter-lab` resolves and prints its version; the almond kernelspec directory exists; jupyter's old wiring is gone; T7.1 = 166 (no new files); the harness re-passes."
+covers = ["REQ-03", "REQ-04"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_jupyter", "bin/install_lsp_markdown", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "The aim-6 tarball path and closing state: dbeaver on the official tarball; every tool installs by its expedient"
+description = "dbeaver rebuilds on the aim-6 convention — the official tarball under `TOOLS_HOME`, a `~/bin` symlink, a `.desktop` file, no root, no package manager. Its `bash_install_tar` call dies; pulsar — the kubernetes-applications category's, addressed later — keeps the helper as its last caller. The closing state is proven: every `install_*` tool this epic executes installs by its decided expedient. The maintainer runs the harness's cold-user re-pass (INV-1, hitl)."
+verify = "dbeaver resolves via the `~/bin` symlink with its `.desktop` file under TOOLS_HOME; only pulsar calls `bash_install_tar`; no venv/apt/arch code remains in any rewritten script; T7.1 = 166; the harness re-passes cold."
+covers = ["REQ-05", "REQ-09"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_dbeaver", "bin/bash_install_tar", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = [1, 2]
+hitl = true
+risk = "medium"
+refine = true
