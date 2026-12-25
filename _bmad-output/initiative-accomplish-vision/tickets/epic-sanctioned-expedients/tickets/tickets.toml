@@ -25,10 +25,10 @@ refine = true
 [[entry]]
 id = 2
 type = "story"
-title = "The jupyter lane: jupyter installs with the maintainer's one command on `uv tool`; the almond kernel rides the `cs` shim"
-description = "jupyter installs with the maintainer's one command — `uv tool install jupyterlab --with pip` — with the `install_lsp_markdown` verify tail; the almond kernel rides story 1's `cs` shim and proves itself by its kernelspec directory; jupyter's venv-era wiring dies. rq dropped and superset deferred to the kubernetes-applications category (2026-12-24), so the lane is jupyter and almond alone. The harness re-passes (INV-1)."
-verify = "`jupyter-lab` resolves and prints its version; the almond kernelspec directory exists; jupyter's old wiring is gone; T7.1 = 166 (no new files); the harness re-passes."
-covers = ["REQ-03", "REQ-04"]
+title = "The jupyter lane: jupyter installs with the maintainer's one command on `uv tool`"
+description = "jupyter installs with the maintainer's one command — `uv tool install jupyterlab --with pip` — with the `install_lsp_markdown` verify tail; jupyter's venv-era wiring dies. JupyterLab is the new jupyter (maintainer, 2026-12-24, post-build): the lane needs only `uv` — no `cs`, no almond kernel. rq dropped and superset deferred to the kubernetes-applications category (2026-12-24). The harness re-passes (INV-1)."
+verify = "`jupyter-lab` resolves and prints its version; jupyter's old wiring is gone; T7.1 = 166 (no new files); the harness re-passes."
+covers = ["REQ-03"]
 okrs = ["OKR-2"]
 invariants = ["INV-1", "INV-2", "INV-3"]
 context = ["bin/install_jupyter", "bin/install_lsp_markdown", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
@@ -41,8 +41,8 @@ refine = true
 id = 3
 type = "story"
 title = "The aim-6 tarball path and closing state: dbeaver on the official tarball; every tool installs by its expedient"
-description = "dbeaver rebuilds on the aim-6 convention — the official tarball under `TOOLS_HOME`, a `~/bin` symlink, a `.desktop` file, no root, no package manager. Its `bash_install_tar` call dies; pulsar — the kubernetes-applications category's, addressed later — keeps the helper as its last caller. The closing state is proven: every `install_*` tool this epic executes installs by its decided expedient. The maintainer runs the harness's cold-user re-pass (INV-1, hitl)."
-verify = "dbeaver resolves via the `~/bin` symlink with its `.desktop` file under TOOLS_HOME; only pulsar calls `bash_install_tar`; no venv/apt/arch code remains in any rewritten script; T7.1 = 166; the harness re-passes cold."
+description = "dbeaver rebuilds on the aim-6 convention — the official tarball from its GitHub Releases (`https://github.com/dbeaver/dbeaver/releases`) unpacks under `~/.local/share/`, landing `~/.local/share/dbeaver/` (the tarball's top level is `dbeaver/`), and a `~/.local/bin/dbeaver` symlink serves it on the boot chain's PATH. The script accepts an optional version argument — a release tag pins (`releases/download/<tag>/dbeaver-ce-<tag>-linux-x86_64.tar.gz`); `latest` or no argument floats (the `dbeaver.io` latest channel redirects to GitHub Releases); no baked-in fallback pin. The script selects the download file matching the hardware and software architecture — the release's `.tar.gz` artifact (`dbeaver-ce-26.3.1-linux-x86_64.tar.gz` here, the latest channel's redirect target; `linux-aarch64` on ARM; the deb/rpm/dmg/exe/zip formats stand outside the convention). No root, no package manager, no `.desktop` (the tarball ships its own inside the app dir), no `~/bin` (renegotiated 2026-12-24, maintainer cue — dbeaver diverges from the firefox/thunderbird exemplars by design). Its `bash_install_tar` call dies; pulsar — the kubernetes-applications category's, addressed later — keeps the helper as its last caller. The closing state is proven: every `install_*` tool this epic executes installs by its decided expedient. The maintainer runs the harness's cold-user re-pass (INV-1, hitl)."
+verify = "dbeaver unpacks at `~/.local/share/dbeaver/` and `~/.local/bin/dbeaver` resolves via the symlink — floating (no argument / `latest`) and pinned (a tag) alike; the selected file is the hw+sw-matched `.tar.gz`; only pulsar calls `bash_install_tar`; no venv/apt code remains in any rewritten script (arch-selection only in dbeaver's tarball lane); T7.1 = 166; the harness re-passes cold."
 covers = ["REQ-05", "REQ-09"]
 okrs = ["OKR-2"]
 invariants = ["INV-1", "INV-2", "INV-3"]
