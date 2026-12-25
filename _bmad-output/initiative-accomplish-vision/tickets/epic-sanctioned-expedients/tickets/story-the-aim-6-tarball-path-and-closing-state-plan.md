@@ -3,7 +3,7 @@ title: 'Story 3.3 — the aim-6 tarball path and closing state: dbeaver on the o
 type: feature
 ticket: '3'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '2251c93f7501d8affee15b6ee987219adf87f983'
 route: oneshot
 route_source: auto

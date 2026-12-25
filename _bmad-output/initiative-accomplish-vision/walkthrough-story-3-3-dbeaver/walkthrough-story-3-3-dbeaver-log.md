@@ -55,3 +55,12 @@ Session: ses_d61e471fdffey5zZT17oZa1tA1 · Timestamp: 2026-12-25T14:14:07-03:00
 - Result: the defect — pre-existing (012a06f, predating the baseline), cold-HOME-exposed (the warm cache masked it), rose's first-ever heavy run falsifying the baseline's untested 32/0/5 projection — repaired with one token (${tar.xz} → ${extension}), cold-proven (the DOWNLOADS + TOOLS_HOME overrides: the 84 MB tarball lands, the tools tree extracts, the executable present, rc=0), committed e95ca72. The dbeaver commit (9ae4af2) is harness-invisible, so the re-pass measures everything the harness can see; the light leg met INV-1's gate on the cold user.
 - Evidence: the rose transcripts (light 24/0/8, heavy 30/2/5 — twice, the second at the settled tree); the cold-run proof (the tarball lands, rc=0); git log e95ca72; the forensics (git log -S '${tar.xz}' → 012a06f; thunderbird unchanged across the epic).
 - Open: the account commit + the push; rose's post-push re-run (heavy → 32/0/5, zero FAILs); block 1 acceptance; the epic close.
+
+## 7 — the closing gate met and the epic close
+
+Session: ses_d61e471fdffey5zZT17oZa1tA1 · Timestamp: 2026-12-25T15:40:32-03:00
+
+- Action: the maintainer ran rose's post-push re-run — the epic's closing gate — as rose on mars (her clone at b04e59e; the pull read "Already up to date"). Then the close: the 3.1 question (sweep per E2's precedent, or leave per E1's) went to the maintainer — the word: sweep. The close's records executed: `tickets.py mark` took 3.1 and 3.3 to done; the epic container's frontmatter carries `status: done` and its Notes the close decision; the memlog carries the Epic close event; this entry.
+- Result: light 24/0/8, heavy 32/0/5, zero FAILs — INV-1's cold-user gate met in full; T6.3/T6.4 pass (the thunderbird repair proven on the cold user). The store: all three E3 stories done under a done epic; E4's gate lifts. The records ride the account commit on the maintainer's cue.
+- Evidence: the maintainer's transcript (the rose re-run); `tickets.py status` (3.1/3.2/3.3 done; epic-sanctioned-expedients status done); git log (b04e59e pushed; e95ca72; 9ae4af2).
+- Open: the close's account commit + push await the maintainer's cue; block 1 acceptance; the Demo/Wrap-up moves; the separate maintainer calls (the calc pair's home, the nix veto, the ten deletion candidates, the six qualifiers' modernization, the orphaned assets/ddns-update, bash_80proxy.sh, "dbeaver joins the heavy battery").
