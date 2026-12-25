@@ -1,53 +1,69 @@
-#!/bin/bash
+#!/bin/bash -eu
 
-function install_dbeaver_binaries {
-  local self=$(readlink -f "${BASH_SOURCE[0]}")
-  local dir=$(dirname $self)
-
-  command -v curl >/dev/null 2>&1 || apt+ install curl
-
+function install_dbeaver {
+  ## DBeaver installs by the tarball convention (aim-6): the official
+  ## .tar.gz from GitHub Releases unpacks under ~/.local/share/ — the
+  ## tarball's top level is dbeaver/, so a bare extract lands at
+  ## ~/.local/share/dbeaver/ — and the launcher symlinks to
+  ## ~/.local/bin/dbeaver, already on PATH via the boot chain. No
+  ## package manager, no root, no desktop entry: the tarball ships its
+  ## own. An explicit version pins ($1, or DBEAVER_VERSION); "latest"
+  ## or no argument floats via the releases/latest redirect.
   local name=dbeaver
-  local group=354
   local releases=https://github.com/dbeaver/dbeaver/releases
-  local latest=${releases}/latest
-  local latest="$(curl -I ${latest} 2>/dev/null | grep -F location: | tr -d '[:cntrl:]' | cut -d' ' -f2 | sed -E 's|.*\/(.*)$|\1|')"
-  echo "${name}: latest version: ${latest:-(not detected)}" 1>&2
-  local default="${DBEAVER_VERSION:-${latest:-21.3.5}}"
-  local version="${1:-${default}}"
-  echo "${name}: installing version: ${version}" 1>&2
+  local latest="${releases}/latest"
 
-  local hwarch=$(uname -m | tr '[:upper:]' '[:lower:]')
-  case "${hwarch}" in
-    x86_64) ;;
-    aarch64) ;;
-    *) echo "ERROR: hardware platform is not supported: ${hwarch}" ; return 1 ;;
-  esac
+  # Artifact selection: uname -s + uname -m -> the release's .tar.gz.
+  # The convention takes linux .tar.gz; macos ships dmg only.
   local osarch=$(uname -s | tr '[:upper:]' '[:lower:]')
   case "${osarch}" in
-      linux) arch=${osarch}.gtk.${hwarch} ;;
-      darwin) arch=macos-${hwarch} ;;
-      *) echo "ERROR: software platform is not supported: ${osarch}" ; return 1 ;;
+    linux) ;;
+    *) echo "ERROR: software platform is not supported: ${osarch}" ; return 1 ;;
+  esac
+  local hwarch=$(uname -m | tr '[:upper:]' '[:lower:]')
+  local archtoken
+  case "${hwarch}" in
+    x86_64)  archtoken=linux-x86_64 ;;
+    aarch64) archtoken=linux-aarch64 ;;
+    *) echo "ERROR: hardware platform is not supported: ${hwarch}" ; return 1 ;;
   esac
 
-  local file=dbeaver-ce-${version}-linux.gtk.x86_64.tar.gz
-  local url=${releases}/download/${version}/dbeaver-ce-${version}-${arch}-nojdk.tar.gz
-  local folder=${name}-${version}
-  local subfolder=.
-  local symlinks=${name}
-  local bin="${VIRTUAL_ENV:-.venv}/bin"
+  # Version discipline: an explicit version pins ($1, or DBEAVER_VERSION);
+  # "latest" or no argument floats — the tag resolves via the redirect.
+  # No baked-in pin: a failed probe without an explicit version is an error.
+  local version="${1:-${DBEAVER_VERSION:-}}"
+  if [[ -z "${version}" || "${version}" == "latest" ]]; then
+    local tag
+    tag="$(curl -sIL -o /dev/null -w '%{url_effective}' --max-time 20 "${latest}" | sed -E 's|.*/||')"
+    [[ -n "${tag}" && "${tag}" != "latest" ]] || { echo "ERROR: could not resolve the latest release from ${releases}/latest" ; return 1 ; }
+    version="${tag}"
+  fi
+  echo "${name}: installing version: ${version}" 1>&2
 
-  "${dir}"/bash_install_tar "${url}" "${file}" "${folder}" "(${symlinks})" "${bin}" "${subfolder}" "--" "--strip-components=1"
+  local file="dbeaver-ce-${version}-${archtoken}.tar.gz"
+  local url="${releases}/download/${version}/${file}"
+  local share_dir="${HOME}/.local/share"
+  local bin_link_dir="${HOME}/.local/bin"
 
-  local config="${VIRTUAL_ENV:-.venv}"/postactivate/postactivate.d/${group}-${name}.sh
-  [[ ! -d $(dirname "${config}") ]] && mkdir -p $(dirname "${config}")
-  cat <<EOD > "${config}"
-#!/bin/bash
+  local tmp_dir
+  tmp_dir="$(mktemp -d)"
+  # The dispatcher runs the function in a pipeline subshell, whose exit
+  # does not fire an EXIT trap — the ERR trap covers the failure paths
+  # (the explicit rm below covers success), so no run leaks its tarball.
+  trap "rm -rf '${tmp_dir}'" EXIT ERR
 
-export DBEAVER_VERSION=${version}
-export DBEAVER_HOME=\${TOOLS_HOME:=\$HOME/tools}/${folder}
-EOD
-  chmod ugo+x "${config}"
-  echo "${config}"
+  curl -fsSL "${url}" -o "${tmp_dir}/${file}"
+
+  # Clean swap: rm first so a float re-run replaces the install instead
+  # of merging stale-version files. Workspace data lives in
+  # ~/.local/share/DBeaverData — a different directory, untouched.
+  rm -rf "${share_dir}/${name}"
+  mkdir -p "${share_dir}" "${bin_link_dir}"
+  tar -C "${share_dir}" -xzf "${tmp_dir}/${file}"
+  rm -rf "${tmp_dir}"
+
+  ln -sfn "${share_dir}/${name}/dbeaver" "${bin_link_dir}/${name}"
+  hash -r && command -v "${name}" && "${name}" --version
 }
 
 function __install_dbeaver {
