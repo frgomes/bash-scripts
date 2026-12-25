@@ -1,5 +1,7 @@
 This is a bunch of shell scripts containing useful functions aiming to deliver increased productivity.
 
+> Audience: Linux users in general, BSD users aspirational, particularly aiming to software developers.
+
 > WARNING: This toolbox is under heavy development. Expect that things change.
 
 
