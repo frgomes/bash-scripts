@@ -1,13 +1,13 @@
 #!/bin/bash -eu
 
 function install_pulsar_binaries {
-  local self=$(readlink -f "${BASH_SOURCE[0]}")
-  local dir=$(dirname $self)
-
-  command -v curl >/dev/null 2>&1 || apt+ install curl
-
+  ## Self-contained (aim: pretty simple installation scripts — the
+  ## bash_install_* helper family is extinct; the logic below is the
+  ## tar worker's, inlined): find the version, download the archive,
+  ## unpack with a bare tar line, symlink onto the boot chain's PATH.
+  ## No postactivate init script, no ${VIRTUAL_ENV} — the venv era is
+  ## abandoned; the symlink lands in ~/.local/bin (the dbeaver precedent).
   local name=pulsar
-  local group=310
   local latest="$(curl -s https://pulsar.apache.org/en/versions | grep -E '<h3>[0-9.]+</h3>]' | head -1 | sed -E 's|<h3>([0-9.]+)</h3>|\1|')"
   echo "${name}: latest version: ${latest:-(not detected)}" 1>&2
   local default="${PULSAR_VERSION:-${latest:-2.9.1}}"
@@ -17,22 +17,31 @@ function install_pulsar_binaries {
   local file=apache-pulsar-${version}-bin.tar.gz
   local url="https://www.apache.org/dyn/mirrors/mirrors.cgi?action=download&filename=pulsar/pulsar-${version}/${file}"
   local folder=${name}-${version}
-  local subfolder=bin
-  local symlinks=${name}
-  local bin="${VIRTUAL_ENV:-.venv}/bin"
+  local tools="${TOOLS_HOME:=$HOME/tools}"
+  local Software="${SOFTWARE:=/mnt/omv/Software}"
+  local archive="${DOWNLOADS:-${HOME}/Downloads}"
 
-  "${dir}"/bash_install_tar "${url}" "${file}" "${folder}" "(${symlinks})" "${bin}" "${subfolder}" "--" "--strip-components=1"
+  [[ ! -d "${archive}" ]] && mkdir -p "${archive}"
+  [[ ! -d "${tools}" ]] && mkdir -p "${tools}"
 
-  local config="${VIRTUAL_ENV:-.venv}"/postactivate/postactivate.d/${group}-${name}.sh
-  [[ ! -d $(dirname "${config}") ]] && mkdir -p $(dirname "${config}")
-  cat <<EOD > "${config}"
-#!/bin/bash
+  local cached=""
+  [[ -f "${Software}/Linux/${file}" ]] && cached="${Software}/Linux/${file}"
+  [[ -z "${cached}" && -f "${archive}/${file}" ]] && cached="${archive}/${file}"
+  if [[ -n "${cached}" ]]; then
+    echo "${name}: using cached archive: ${cached}" 1>&2
+  else
+    curl -sfSL "${url}" -o "${archive}/${file}"
+    cached="${archive}/${file}"
+  fi
 
-export PULSAR_VERSION=${version}
-export PULSAR_HOME=\${TOOLS_HOME:=\$HOME/tools}/${folder}
-EOD
-  chmod ugo+x "${config}"
-  echo "${config}"
+  if [[ ! -d "${tools}/${folder}" ]]; then
+    mkdir -p "${tools}/${folder}"
+    tar -C "${tools}/${folder}" --strip-components=1 -xpf "${cached}"
+  fi
+
+  mkdir -p "${HOME}/.local/bin"
+  ln -sfn "${tools}/${folder}/bin/pulsar" "${HOME}/.local/bin/pulsar"
+  echo "${HOME}/.local/bin/pulsar"
 }
 
 function __install_pulsar {

@@ -1,6 +1,4 @@
 #!/bin/bash
-# fate: kubernetes-applications — official k8s install procedure on the official page;
-# stays in user-install/ until the category's work (E4 decision 2026-12-25, option i)
 
 
 function install_mongo_binaries {
