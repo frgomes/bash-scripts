@@ -3,7 +3,7 @@ title: 'The cold heavy run goes green and the baseline closes'
 type: feature
 ticket: 2
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '132985e'
 route: oneshot
 route_source: auto

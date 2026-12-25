@@ -3,7 +3,7 @@ title: 'The harness ships with the clone'
 type: feature
 ticket: 1
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '500c005'
 route: oneshot
 route_source: auto
