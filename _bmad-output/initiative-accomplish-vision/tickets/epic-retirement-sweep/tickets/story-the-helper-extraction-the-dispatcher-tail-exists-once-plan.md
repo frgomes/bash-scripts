@@ -1,5 +1,5 @@
 ---
-title: 'Self-contained installers: bash_install_* goes extinct, the kubernetes category retires, the trio's venv-era wiring dies'
+title: "Self-contained installers: bash_install_* goes extinct, the kubernetes category retires, the trio's venv-era wiring dies"
 type: refactor
 ticket: 3
 created: '2026-12-25'
