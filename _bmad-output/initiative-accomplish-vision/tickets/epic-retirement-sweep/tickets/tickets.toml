@@ -1,0 +1,68 @@
+# The retirement sweep's agreed stories, in build order.
+# Cut 2026-12-25 verbatim from the epic's Story Coverage Matrix (John's
+# inception, refined by the maintainer): S1 the bin/ sweep, S2 the directory
+# sweep, S3 the helper extraction, S4 README truth. Ordering (epic's Notes):
+# 1 ∥ 2 — disjoint code (bin/ vs directories + README + root); 3 after 1 —
+# the extraction never touches a script story 1 retires; 4 after all — the
+# README truth is measured on the swept repo, and its cold-user harness
+# re-pass closes the epic (hitl, E3 precedent).
+
+[[entry]]
+id = 1
+type = "story"
+title = "The bin/ sweep: the drop trio and the covered six leave bin/; the registry keeps serving"
+description = "The drop trio (`install_wabt`, `install_terraform_libvirt` — with `bash_install_zip` dying with its last caller — and `venv_tool`, already gone) and the covered six (`install_ansible`, `install_claude`, `install_copilot`, `install_headscale`, `install_minikube`, `install_uv`) leave `bin/`: grep-verified zero dangling references, and `install+ <tool>` still reaches each registry tool — the repo stops vouching, the registry keeps serving. headscale's sudo-and-apt and ansible's dead-venv pip wiring die with them."
+verify = "The nine files are gone from `bin/` (166 → 157 shipped commands; T7.1 ≥ 150 holds); grep finds zero dangling references to wabt, terraform_libvirt, bash_install_zip, the six covered installers, or venv_tool; `mise ls-remote` reaches ansible, claude, copilot, headscale, and minikube (registry hits verified on mars); the harness re-passes light (INV-1)."
+covers = ["REQ-01", "REQ-02"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_wabt", "bin/install_terraform_libvirt", "bin/bash_install_zip", "bin/install_ansible", "bin/install_claude", "bin/install_copilot", "bin/install_headscale", "bin/install_minikube", "bin/install_uv", "bin/install+", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "The directory sweep: six dormant directories retire; user-install/ prunes to four; bashrc-up lands at the repo root"
+description = "The six dormant directories — `bashrc-extras/`, `bashrc-KDE/`, `bashrc-tricks/`, `sysadmin-install/`, `scratchpad/`, and `unsafe/` — retire entirely with no asset rescued; `user-install/` prunes to four files: nifi as-is, and solr, mongodb, and zeppelin carrying the kubernetes-applications category fate as a label, their scripts staying in place until the category's work (option i). `bashrc-up` moves to the repo root and the README quick-curl re-points to it — the \"For the impatient\" one-liner keeps working from the new path."
+verify = "The six directories are gone; `user-install/` holds exactly `install-nifi.sh`, `install-solr.sh`, `install-mongodb.sh`, and `install-zeppelin.sh`, the latter three labeled kubernetes-applications-bound; root `bashrc-up` exists and `unsafe/` is gone; the README quick-curl fetches from the new path and the inlined paste block matches it; the harness re-passes light (INV-1)."
+covers = ["REQ-03", "REQ-04", "REQ-05"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["unsafe/bashrc-up", "README.md", "user-install/install-nifi.sh", "user-install/install-solr.sh", "user-install/install-mongodb.sh", "user-install/install-zeppelin.sh", "test-vision.sh"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "The helper extraction: the dispatcher tail exists once"
+description = "The dispatcher tail — the `__install_X` self-enumerating function plus the source/execute branch — collapses into one sourced common helper in `bin/` (option a, following the `bash_install_*` helper precedent): the 35 swept tailed `install_*` scripts source it and keep only their own functions. The k8s trio's tail-copies (kafka, pulsar, superset) ride the kubernetes-applications category untouched; appman, borgmatic, and hf never carried a tail and stay as-is."
+verify = "One common helper exists in `bin/`; each of the 35 swept tailed scripts sources it and keeps only its own functions; the `install_kafka`, `install_pulsar`, and `install_superset` tails are byte-identical to pre-extraction; `install_appman`, `install_borgmatic`, and `install_hf` are untouched; every installer still runs as a process via PATH (the harness's model — no `export -f` coupling to the boot chain); the harness re-passes light (INV-1)."
+covers = ["REQ-06"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bin/install_firefox", "bin/install_kafka", "bin/install_pulsar", "bin/install_superset", "bin/install_appman", "bin/install_hf", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "README truth: the nine aims match shipped behavior; the audience line is rescued; the cold re-pass closes the epic"
+description = "README's nine aims and quick-start match shipped behavior after the sweep — no aim names a retired tool and no aims text contradicts what the repo ships; the deleted `vision.md`'s audience line is rescued into the README, and its origin story (\"A bit of history\") and \"How it works\" let go. The maintainer runs the cold-user harness re-pass that closes the epic (INV-1, hitl), on top of story 2's quick-curl re-point and paste-block sync."
+verify = "No aim's text contradicts shipped behavior (INV-2 verified against the post-sweep repo); the audience line (\"Linux users in general, BSD users aspirational, particularly aiming to software developers\") appears near the top; no origin-story or \"How it works\" section survives from `vision.md`; the quick-curl and the inlined paste block (story 2's re-point) are in sync; the cold-user `test-vision.sh` re-pass reports zero FAILs and the epic closes."
+covers = ["REQ-07"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["README.md", "test-vision.sh"]
+after = [1, 2, 3]
+hitl = true
+risk = "low"
+refine = true
