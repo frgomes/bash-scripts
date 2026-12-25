@@ -5,7 +5,11 @@
 # 1 ∥ 2 — disjoint code (bin/ vs directories + README + root); 3 after 1 —
 # the extraction never touches a script story 1 retires; 4 after all — the
 # README truth is measured on the swept repo, and its cold-user harness
-# re-pass closes the epic (hitl, E3 precedent).
+# re-pass closes the epic (hitl, E3 precedent). Entry 3 was renegotiated by
+# the maintainer at its plan checkpoint (2026-12-25): the helper extraction
+# became self-contained installers — bash_install_* extinct, the kubernetes
+# category dropped, the trio's venv-era wiring dead; the file slugs and the
+# build order stand.
 
 [[entry]]
 id = 1
@@ -40,13 +44,13 @@ refine = true
 [[entry]]
 id = 3
 type = "story"
-title = "The helper extraction: the dispatcher tail exists once"
-description = "The dispatcher tail — the `__install_X` self-enumerating function plus the source/execute branch — collapses into one sourced common helper in `bin/` (option a, following the `bash_install_*` helper precedent): the 35 swept tailed `install_*` scripts source it and keep only their own functions. The k8s trio's tail-copies (kafka, pulsar, superset) ride the kubernetes-applications category untouched; appman, borgmatic, and hf never carried a tail and stay as-is."
-verify = "One common helper exists in `bin/`; each of the 35 swept tailed scripts sources it and keeps only its own functions; the `install_kafka`, `install_pulsar`, and `install_superset` tails are byte-identical to pre-extraction; `install_appman`, `install_borgmatic`, and `install_hf` are untouched; every installer still runs as a process via PATH (the harness's model — no `export -f` coupling to the boot chain); the harness re-passes light (INV-1)."
+title = "Self-contained installers: bash_install_* goes extinct, the kubernetes category retires, the trio's venv-era wiring dies"
+description = "The `bash_install_*` helper family goes extinct: `bash_install_tar` is deleted (zip died in 4.1) and its sole caller `install_pulsar` implements the logic in place — version detection, archive download, one-line `tar`, symlink — self-contained. The postactivate era dies: no `install_*` writes an init script under `postactivate.d/` (pulsar's heredoc, kafka's activator, superset's commented block) and none references `${VIRTUAL_ENV}` (pulsar's symlink moves to `~/.local/bin`, the dbeaver precedent). The kubernetes-applications category is dropped entirely: solr, mongodb, and zeppelin become plain stayers — their 4.2 fate labels die with it. The dispatcher tails stay duplicated per script (the maintainer's duplication-is-the-goal call); the 35 swept scripts are otherwise untouched."
+verify = "Zero `bash_install_*` survive and nothing calls one; pulsar installs self-contained from a foreign cwd with `~/.local/bin/pulsar` resolving and no postactivate artifact; grep finds no `postactivate` or `${VIRTUAL_ENV}` references across `bin/install_*` beyond install_pulsar's explanatory comment; `user-install/` greps clean of `kubernetes-applications` with the three bodies otherwise unchanged; T7.1 reads 156 ≥ 150; the harness re-passes light (INV-1)."
 covers = ["REQ-06"]
 okrs = []
 invariants = ["INV-1", "INV-2", "INV-3"]
-context = ["bin/install_firefox", "bin/install_kafka", "bin/install_pulsar", "bin/install_superset", "bin/install_appman", "bin/install_hf", "test-vision.sh", "_bmad-output/venv-pattern-inventory-2026-12-22.md"]
+context = ["bin/bash_install_tar", "bin/install_pulsar", "bin/install_kafka", "bin/install_superset", "bin/install_dbeaver", "user-install/install-solr.sh", "user-install/install-mongodb.sh", "user-install/install-zeppelin.sh", "test-vision.sh"]
 after = [1]
 hitl = false
 risk = "medium"
