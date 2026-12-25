@@ -1,0 +1,110 @@
+---
+title: 'Story 3.3 — the aim-6 tarball path and closing state: dbeaver on the official tarball'
+type: feature
+ticket: '3'
+created: '2026-12-25'
+status: built
+baseline_revision: '2251c93f7501d8affee15b6ee987219adf87f983'
+route: oneshot
+route_source: auto
+risk: medium
+review: quick
+review_source: pinned
+lenses_ran: ["quick"]
+review_loop_iteration: 0
+context:
+  - bin/install_dbeaver
+  - bin/bash_install_tar
+  - bin/install_minikube
+  - bin/install_jupyter
+  - bin/install_lsp_markdown
+  - test-vision.sh
+  - _bmad-output/venv-pattern-inventory-2026-12-22.md
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** REQ-05, REQ-09 / INV-1, INV-2, INV-3 / OKR-2
+
+**Problem:** `bin/install_dbeaver` still carries its venv-era wiring — the apt+ curl guard, a baked-in 21.3.5 fallback pin behind the `releases/latest` probe, the dead `linux.gtk.x86_64-nojdk` URL construction (the nojdk variant 404s; macos 404s the same way), the `bash_install_tar` call into `${VIRTUAL_ENV:-.venv}/bin`, and the postactivate DBEAVER_HOME/TOOLS_HOME exports — while the settled tarball convention says dbeaver installs from its GitHub Releases tarball under `~/.local/share/`, served by a `~/.local/bin/dbeaver` symlink, with an optional version argument that pins or floats.
+
+**Approach:** Rewrite `install_dbeaver` on the settled convention, keeping the house tail: GitHub Releases source; `$1` paired with `DBEAVER_VERSION` (explicit = tag pin; `latest`/no argument = float via the `releases/latest` redirect; no baked-in pin); one artifact selection from `uname -s` + `uname -m` → `dbeaver-ce-<version>-linux-{x86_64,aarch64}.tar.gz`, the old script's error-branch shape taking the rest (macos ships dmg — outside the convention — so the error branch takes it); mktemp download, clean unpack landing `~/.local/share/dbeaver/`, `ln -sfn` to `~/.local/bin/dbeaver`, verify tail resolving. Then prove the closing state (no venv or apt code in any epic-rewritten script; arch-selection in this lane alone) and re-pass the harness.
+
+</frozen-after-approval>
+
+## Implementation Notes
+
+Oneshot: one file, roughly sixty lines, mechanical against two recorded precedents — minikube's body mechanics (the survey's live precedent for the full pattern) and the house tail of `install_jupyter`/`install_lsp_markdown` — the same calculus 3.2 took. The brief left three decisions to the plan; each settles from repo precedent:
+
+1. **Version pairing.** `$1` wins, `DBEAVER_VERSION` falls back — the old script's own shape (L15–16), kept. Explicit version = tag pin; `latest` or no argument = float. The 21.3.5 fallback dies with no replacement baked in: minikube's FALLBACK_VERSION is the survey's recorded deviation from the lane's no-pin discipline — dbeaver does not inherit it. Probe failure without an explicit version = visible error, not a silent pin.
+2. **Float mechanism.** The asset name embeds the version, so `releases/latest/download/<asset>` cannot work — the tag must resolve first. The old script's probe (`curl -I releases/latest` → parse `location:` → last path segment) is the repo's own redirect-resolution shape and stays; an explicit tag skips the probe and builds `releases/download/<tag>/dbeaver-ce-<tag>-linux-<arch>.tar.gz` directly. The Verification's "resolved via the redirect" rides this.
+3. **Artifact selection; the error branch and the macos gap.** The old script's two case chains collapse into one selection: `uname -s` ≠ Linux → its error branch ("software platform is not supported"); `uname -m` → x86_64/aarch64 map to the `linux-x86_64`/`linux-aarch64` artifact tokens, anything else → its error branch ("hardware platform is not supported"). The macos gap resolves to the error branch — the 26.3.1 matrix ships macos dmg-only, outside the tarball convention (the file-selection directive). Error wording follows the old script — the directive names it the shape's precedent.
+4. **House tail stays; body mechanics follow minikube.** The lane shape (function + `__` dispatcher + `_` source/execute dispatch) is what every bin/ script carries; minikube's flat shape is its recorded deviation. The body takes minikube's proven mechanics: `mktemp -d` + `trap` EXIT, `curl -fsSL`, `mkdir -p` both target dirs, `ln -sfn` (idempotent re-runs). curl rides the boot chain — the apt+ guard dies with INV-3.
+5. **Clean swap on unpack.** `rm -rf ~/.local/share/dbeaver` before unpack when present, then bare `tar -C ~/.local/share -xzf` — the tarball's top level is `dbeaver/` (probe-confirmed), so the bare extract lands right, and a float re-run replaces deterministically instead of merging stale-version files. Nothing user-owned dies: dbeaver's workspace data lives in `~/.local/share/DBeaverData`, a different directory.
+6. **Verify tail.** `hash -r && command -v dbeaver` — the exemplar's fatal chain as the function's final statement; the version naming is the pre-install `installing ${version}` echo (the old script's L17 shape — "the script names the version it installs"). `dbeaver --version` gets probed live during the cold run: if it prints, it joins the tail as a belt; if it opens the GUI or rejects the flag, the resolve-only tail stands — the Verification demands `command -v` resolution, not a version print.
+7. **What dies (the brief's list, confirmed against the file):** the apt+ guard, the 21.3.5 pin, the `file`/`nojdk` URL construction, the `bash_install_tar` call (pulsar becomes its last caller — the Verification's grep proves it), the postactivate config + `group=354` + TOOLS_HOME/DBEAVER_HOME exports, the `${VIRTUAL_ENV:-.venv}/bin` target. The `releases`/`latest` locals and the house tail survive. No `.desktop` (the tarball ships its own), no `~/bin`, no root, no package manager.
+
+Build record (2026-12-25, builder):
+
+- **Float resolution refined under decision 2.** The probe ships as `curl -sIL -o /dev/null -w '%{url_effective}'` + `sed -E 's|.*/||'` — the same redirect-resolution mechanism the old script's `curl -I` + `location:` parse carried, in the chain- and case-proof form (the old parse was case-sensitive against the `location` header). A probe that yields nothing — or yields `latest` itself (an unresolved 404) — errors visibly; no silent pin.
+- **The `--version` belt joined the tail (decision 6, proven live).** `dbeaver --version` prints `DBeaver 26.3.1.202612201820`, rc=0, no GUI hang — so the tail is the exemplar's full chain: `hash -r && command -v dbeaver && dbeaver --version`.
+- **The error branches proved by `uname` shim** (unreachable on this x86_64-linux machine otherwise): a Darwin shim → `ERROR: software platform is not supported: Darwin`, rc=1; a riscv64 shim → `ERROR: hardware platform is not supported: riscv64`, rc=1 — the old script's wording, per the directive.
+- **One syntax fix mid-build:** a stray `;;` inside the if-block's brace group — `bash -n` caught it before any run.
+- **Proofs landed:** float, `latest`, pinned tag `26.3.1`, and `DBEAVER_VERSION=26.3.1` all rc=0 with the version named and the symlink resolving; the idempotent re-run rc=0 (the clean swap replaces, never merges); the closing-state greps clean (pulsar the sole `bash_install_tar` caller; no venv/apt across the seven epic-rewritten scripts; arch-selection in install_dbeaver alone); T7.1 = 166; harness light 23/1/8 + heavy 31/1/5 with T0.2 the sole by-design FAIL. dbeaver 26.3.1 is installed and served on the machine (`~/.local/bin/dbeaver`).
+
+## Plan Change Log
+
+- 2026-12-25 (main session, post-review): the quick lens filed five findings; triage patched three (the F1+F2 group, F3, F4) and rejected two (F1 as a standalone finding, F5). The script regains the old shape's locals — `latest`, `osarch`, `hwarch` — making decision 7's survive-list literally true and the error branches echo the lowercased platform ("darwin"/"riscv64", shim-proven), matching the recorded precedent's wording. The tmp-dir cleanup was fixed after a minimal mechanism test proved the EXIT trap never fires in the dispatcher's pipeline subshell: seven pre-patch runs leaked seven 136 MB tarballs. The fix: `trap ... EXIT ERR` (the ERR trap fires in the function's scope before `-e` exits, covering the failure paths) plus an explicit `rm -rf` after the tar and before the verify tail (covering success, keeping the tail the function's final statement). Post-patch re-proven: zero leaks on the success run and the pinned-404 run; the pinned-404's rc=22; a failed run leaves the current install intact (the clean swap rides after the download); every Verification grep and T7.1 = 166; the harness re-passes light 23/1/8 + heavy 31/1/5 post-patch, T0.2 the sole FAIL. No second lens pass — the house pattern (3.1's ensure fix, 3.2's renegotiation went un-re-reviewed). KEEP: the fatal verify tail as the final statement; the clean-swap ordering; the `url_effective` probe form.
+- 2026-12-25 (main session, formal review — walkthrough move): the maintainer opened `bmad-walkthrough` on the pending build and chose the Formal review move; bmad-code-review ran four lenses (blind hunter, edge-case hunter, verification-gap, intent-alignment) on the post-patch diff (326 lines, 5 files). Twenty-four findings filed; triage: five records patched (the walkthrough log's unexpanded placeholders, the narrative's block-5 overclaim, the change-log's F1 phrasing, the triage F3 number conflation, the Verification proofs appended with recipes), six rejected on house precedent or delegation (the frontmatter iteration field — 3.1/3.2's precedent; the trap comment — a marker-trap matrix across all four flag combinations proved the subshell path never fires it; the download timeout — minikube and the tar lane ride unbounded; the pin-shape validation — inherited from the old script; the source-path cascade — no house script sets `-e` in-function; the sixty-line estimate — it scoped the function body), seven accepted as-is (the trap clobber on the source path, the tar-failure window, the ln-into-directory guard, the PATH-shadow tail, the flock, the latest-version echo), one deferred (the harness counts dbeaver but never executes it — the leaf freezes `test-vision.sh`; "dbeaver joins the heavy battery" rides as a later-story candidate), the intent audit closed with no action (every delegation exercised; the residual divergences absorbed by the leaf's decision log). The script itself is unchanged by this review — no re-verification owed. KEEP: all script shapes as landed.
+
+## Review Triage Log
+
+- F1 (decision 7's "the `releases`/`latest` locals … survive" only half-met — the probe inlines the URL) — **false**, patched with F2's group anyway: the old script's `latest` local was doubly declared (the URL at L12, then the probe's result at L13) and the new `tag` local is the result holder — the survive-list's purpose (the releases URL local and the house tail kept) was met. The patch restores `local latest="${releases}/latest"` for the probe to use, making the literal true as well.
+- F2 (the error branches echo the raw `uname` value where the old precedent printed the lowercased one) — **low**, patched (grouped with F1: one root cause — the rewrite inlined the old script's locals). `local osarch`/`local hwarch` restored in the old script's own names and shape; the shim re-run proves the lowercased echo ("darwin"/"riscv64").
+- F3 (the `trap ... EXIT` inside the function is shell-scoped when sourced) — **maybe-false, upgraded to medium by demonstration, patched.** The reviewer's execute-path reading ("harmless — the trap fires as the subshell exits") was refuted by a minimal mechanism test: the dispatcher's pipeline subshell does not fire the function's EXIT trap on either path — seven pre-patch runs leaked seven 136 MB tarballs (six historical runs plus the one controlled run; the 131→134 dir delta belonged to the controlled sequence, which also ran two mechanism-test scripts — nine dirs cleaned in total, as this entry's tail says). The source-then-call scenario the reviewer named is real too, and the same fix covers it: `EXIT ERR` trap + explicit `rm -rf` before the tail — each run removes its own dir; a lingering trap is a no-op. Post-patch: zero leaks proven; the nine pre-patch-era dirs cleaned.
+- F4 (trailing newlines dropped on the script and the plan) — **low**, patched: `printf '\n'` appended to both; the byte checks confirm.
+- F5 (INV-1's cold-user re-pass still open at review time) — **false**: the story's own Verification table assigns the re-pass to the maintainer ("CLI (hitl)"); the plan's Manual checks carry it; the build's job is to make it passable, and the recorded counts match stories 1–2's re-passes. Nothing in the diff can close it — by design.
+
+**Formal review (2026-12-25, walkthrough move — four lenses on the post-patch diff; the script itself unchanged by this review):**
+
+- Blind hunter — the frontmatter `review_loop_iteration: 0` / `lenses_ran: ["quick"]` stale after the quick pass — **false**: the house precedent — 3.1's and 3.2's plans carry the same fields at the same values after their quick reviews and triage; the walkthrough's formal review records here and in the walkthrough log, not the frontmatter.
+- Blind hunter — the Verification section omits the record's strongest proofs (pinned-404 rc=22, the shim error branches, the env pin) — **low, patched**: the three proofs appended to Verification with recipes, so a cold re-pass reproduces them from the story.
+- Blind hunter — the walkthrough log's `$SESS`/`$TS` placeholders unexpanded — **true, patched**: the log was written through a quoted heredoc; the real session ID and timestamp substituted.
+- Blind hunter — the triage F3's numbers conflate the leak count with the controlled-sequence dir delta — **true, patched**: seven = six historical runs plus the one controlled run; the 131→134 delta belonged to the controlled sequence (which also ran two mechanism-test scripts); nine dirs cleaned in total, as the entry's tail already said.
+- Blind hunter — the script's trap comment may enshrine a misdiagnosis ("standard bash fires EXIT on pipeline-subshell exit") — **false**: a marker-trap matrix across all four flag combinations (none/-e/-u/-eu) proved the function-scoped EXIT trap never fires in the dispatcher's pipeline-subshell path — the marker never printed — while the main-shell path persists it and fires it at shell exit (the source+call path's "lingering trap is a no-op"). The comment is behaviorally exact; the hunter's standard-semantics reading applies to a trap set in the subshell itself, not one set inside the function.
+- Blind hunter — the trap clobbers the caller's ERR trap on the source+call path — **true, accepted as-is**: demonstrated (the caller's ERR trap did not fire after the function returned); the trap persists to shell exit, its rm a no-op. An advanced-path side effect; no script shape changes for it.
+- Blind hunter — the walkthrough's block-5 claim "a failed run leaves the current install intact" overclaims — **true, patched**: the claim holds for failures before the swap (the download); the narrative now scopes it (the tar-failure-after-swap window is narrow and healed by a re-run — the same window the edge-case hunter filed).
+- Blind hunter — the download's curl carries no `--max-time` while the probe does — **false (precedent)**: minikube's asset download and the tar lane's (`bash_install_tar`'s `curl -sSL`) both ride unbounded; the probe's `--max-time 20` is dbeaver's own improvement over the old script's bare `curl -I`. The house shape (decision 4: "body mechanics follow minikube") settles it.
+- Blind hunter — the change-log's "rejected two (F1 on its own, F5)" reads self-contradictory — **true, patched**: "F1 as a standalone finding".
+- Blind hunter — nothing validates the shape of an explicit pin (v-prefix, whitespace → bare 404) — **false**: the old script shared the gap (`${1:-${default}}`), decision 1 kept the old shape, and the bare rc=22 is a visible error. Inherited, not regressed.
+- Blind hunter — the Implementation Notes' "roughly sixty lines" vs the landed 83 — **false**: the estimate scoped the function body (~65 lines); the 83 includes the house tail (15 lines) and comments. The estimate held.
+- Edge-case hunter — download stall hangs (no timeout) — **false**: same precedent as above; rejected with it.
+- Edge-case hunter — tar failure after the rm leaves no install — **accepted as-is**: the window is narrow (curl -f catches HTTP failures; tar fails only on a corrupt-but-200 transfer), a re-run heals, DBeaverData untouched, and decision 5's bare-extract shape is a recorded KEEP. The walkthrough's overclaim about it was the patchable half (filed above).
+- Edge-case hunter — `~/.local/bin/dbeaver` pre-existing as a real directory nests the link — **false**: minikube's bare `ln -sfn` is the precedent (line 41); no house script guards; the probability is remote.
+- Edge-case hunter — a PATH-shadowing dbeaver makes the tail certify the wrong binary — **false**: the exemplar tails carry identical semantics (`install_jupyter:9`, `install_lsp_markdown:9`); the live proof resolved the installed symlink.
+- Edge-case hunter — the source path lacks `-e`; failures cascade — **false**: no house script sets `-e` inside the function (grep-proven across minikube/jupyter/lsp_markdown); the old script was bare `#!/bin/bash`. Inherited semantics; the exec path (the served one) carries `-eu`.
+- Edge-case hunter — two concurrent runs interleave the swap — **false**: no flock precedent in the house; the probability is remote for a manual tool.
+- Edge-case hunter — the pinned path loses the old script's "latest version" echo — **false**: that echo (old L14) reported the probe result feeding the default chain (old L15–16) that decision 1 killed; decision 2 made the explicit tag skip the probe; the surviving L17 echo (new L41) names the version on every path.
+- Verification-gap — the harness passes with dbeaver broken (T7.1 counts the file; nothing executes it) — **true, deferred**: real and demonstrated (an archtoken swap, a dropped `latest` guard, or a merge-instead-of-swap all stay green). The remedy — a `VISION_HEAVY=1` check mirroring T6 — collides with the leaf's frozen boundary ("Must not change: test-vision.sh"; the epic's INV-1 speaks of the harness re-passed, not changed; no epic story has touched it since `25737c0`). The intent places dbeaver's behavioral acceptance on the CLI Verification rows and the hitl re-pass. "dbeaver joins the heavy battery" rides as a later-story candidate alongside the fate-map calls.
+- Intent-alignment — the float is proven at github.com where the intent names dbeaver.io; the input surface (arg+env) is wider than the intent's wording; the `--version` belt fails post-install if the flag regresses; the closure surfaces sit outside the diff — **no action**: the audit is descriptive and confirms every delegation the intent makes is exercised (readings A2/B2/C/D2/E2); the residual divergences are absorbed by the leaf's own decision log (both channels redirect to the same tag) and by construction (the hitl re-pass). No prescription filed.
+
+## Verification
+
+**Commands:**
+- `bash -n bin/install_dbeaver` -- expected: syntax clean
+- `bin/install_dbeaver` -- expected: rc=0; the current release installs floating (26.3.1 today, via the redirect); the version is named; `~/.local/share/dbeaver/` exists; `~/.local/bin/dbeaver` is a symlink into it; `hash -r && command -v dbeaver` resolves
+- `bin/install_dbeaver latest` and `bin/install_dbeaver 26.3.1` -- expected: the same float; the pinned tag installs that release's tarball; the re-runs are idempotent
+- `bin/install_dbeaver 9.9.9` -- expected: rc=22 (the pinned tag 404s); the current install survives — the clean swap rides after the download
+- `DBEAVER_VERSION=26.3.1 bin/install_dbeaver` -- expected: rc=0; the env pin installs the tagged release and names the version
+- the uname-shim error branches -- expected: rc=1 with the lowercased platform echoed ("darwin" for the software branch, "riscv64" for the hardware branch). Recipe: `printf '#!/bin/bash\nif [ "$1" = "-s" ]; then echo Darwin; else echo x86_64; fi\n' > shimdir/uname && chmod +x shimdir/uname`, then `PATH=$PWD/shimdir:$PATH bin/install_dbeaver`; the hardware variant echoes `Linux` from `-s` and `riscv64` from `-m`
+- `grep -rn "bash_install_tar" bin/ sbin/ | grep -v "^bin/bash_install_tar:"` -- expected: install_pulsar's call only (bash_install_zip's tmp-header name aside)
+- `grep -nE "venv|apt\+|\.desktop|~/bin|\\$\{HOME\}/bin" bin/install_dbeaver` -- expected: empty (no venv/apt code, no `.desktop`, no `~/bin` target — `.local/bin` does not match `~/bin` or `${HOME}/bin`)
+- `grep -lE "VIRTUAL_ENV|\.venv|apt\+" bin/install_bfg bin/install_plantuml bin/install_scala_metals bin/install_ammonite bin/install_avro_tools bin/install_jupyter bin/install_dbeaver` -- expected: empty (the closing state — no epic-rewritten script carries venv or apt code)
+- `grep -l "uname -m" bin/install_bfg bin/install_plantuml bin/install_scala_metals bin/install_ammonite bin/install_avro_tools bin/install_jupyter bin/install_dbeaver` -- expected: install_dbeaver alone (arch-selection rides the tarball lane; the shim and uv-tool lanes stay arch-free)
+- `find bin sbin -maxdepth 1 -type f | wc -l` -- expected: 166 (the rewrite is in place — T7.1's count unchanged)
+- `./test-vision.sh && VISION_HEAVY=1 ./test-vision.sh` -- expected: light 23/1/8, heavy 31/1/5; T0.2 the sole by-design FAIL
+
+**Manual checks (if no CLI):**
+- The maintainer's cold-user re-pass as rose (the story's hitl): light + heavy from her clone's cold shell — zero FAILs (light 24/0/8, heavy 32/0/5; T0.2 passes: `isolated HOME: /home/rose`). The rgomes-family counts (23/1/8 + 31/1/5, T0.2 the sole by-design FAIL) are the per-story recorded re-pass — the builder's battery produces them. The split follows the baseline's recorded rose run (24/0/8 at `58f15b3`) and INV-1's own wording ("passes on the cold user, where the run reports zero FAILs").
