@@ -3,7 +3,7 @@ title: 'The bin/ sweep: the drop trio and the covered six leave bin/; the regist
 type: chore
 ticket: 1
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '2d7b487c92ad889e682b97d99a627a4c0ea77a4c'
 route: oneshot
 route_source: auto

@@ -3,7 +3,7 @@ title: "Self-contained installers: bash_install_* goes extinct, the kubernetes c
 type: refactor
 ticket: 3
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '4fac2edfe6e8f018d2fcad52f6748d717cf3128a'
 route: oneshot
 route_source: auto

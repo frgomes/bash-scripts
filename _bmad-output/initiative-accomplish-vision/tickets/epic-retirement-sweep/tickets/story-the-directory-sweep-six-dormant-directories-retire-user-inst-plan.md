@@ -3,7 +3,7 @@ title: 'The directory sweep: six dormant directories retire; user-install/ prune
 type: chore
 ticket: 2
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: 'c96550d'
 route: oneshot
 route_source: auto

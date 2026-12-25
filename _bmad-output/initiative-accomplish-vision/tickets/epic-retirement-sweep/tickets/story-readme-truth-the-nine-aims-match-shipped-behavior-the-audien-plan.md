@@ -3,7 +3,7 @@ title: "README truth: the nine aims match shipped behavior; the audience line is
 type: chore
 ticket: 4
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '7c587464f4f2d11caea8381c619cbef48ae22d6b'
 route: oneshot
 route_source: auto
