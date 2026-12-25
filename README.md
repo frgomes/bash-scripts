@@ -86,4 +86,4 @@ Open a new terminal session and enjoy!
 
 **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
-    curl -s https://raw.githubusercontent.com/frgomes/bash-scripts/master/unsafe/bashrc-up | bash
+    curl -s https://raw.githubusercontent.com/frgomes/bash-scripts/master/bashrc-up | bash
