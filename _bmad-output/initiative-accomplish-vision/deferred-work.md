@@ -31,6 +31,10 @@ Entries appended by `bmad-build` when a review or scope pass defers work this pl
   evidence: Quick-lens F7: the story's boundaries assign the cell-4 family (dbeaver/kafka/pulsar/wabt) to epic-sanctioned-expedients; the memlog ends at "Consistency tail" without the convening. Whether it joins this batch's commit or the expedients epic's record is the maintainer's call at commit time.
 
 - source_plan: `_bmad-output/initiative-accomplish-vision/tickets/epic-mise-migration/tickets/story-the-plain-batch-fourteen-bucket-1-scripts-and-gron-install-t-plan.md`
+  summary: SETTLED (2026-12-24, maintainer at story 3.3's refine) — the entry above closes: the cell-4 run adopts into the expedients epic's record — its frontmatter carries `status: complete` (the provisioning-shape precedent); 3.3's leaf and the container already cite it; the memlog records the adoption. The file is tracked (committed since the entry was written); the "untracked" clause is stale.
+  evidence: memlog 57 named the run's adoption "E3's refine work" — this pass is it; the maintainer answered the deferred-work call (adopt) directly.
+
+- source_plan: `_bmad-output/initiative-accomplish-vision/tickets/epic-mise-migration/tickets/story-the-plain-batch-fourteen-bucket-1-scripts-and-gron-install-t-plan.md`
   summary: The epic's INV-1 literal ("no epic shall close while test-vision.sh, run from its repo-root copy on the cold user, reports any FAIL") is stricter than the batch's recorded practice (T0.2 fails by design on the maintainer's HOME) — inherited from S1, documented, not lost.
   evidence: Quick-lens F9: deferred-work already carries "Rose's cold-user re-pass of the harness — INV-1's literal zero-FAIL gate"; reconciling the epic's wording with the practice at the epic's close is the settling act (the cold-user re-pass is the gate it waits on).
 
