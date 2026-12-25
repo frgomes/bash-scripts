@@ -1,28 +1,6 @@
 #!/bin/bash -eu
 
 
-function __install_kafka_activator() {
-  local self=$(readlink -f "${BASH_SOURCE[0]}")
-  local dir=$(dirname $self)
-
-  local activator="${1}"
-  local version="${2}"
-  local scala="${3}"
-
-  [[ ! -d $(dirname "${config}") ]] && mkdir -p $(dirname "${config}")
-  cat <<EOD > "${config}"
-#!/bin/bash
-
-export KAFKA_VERSION=${version}
-export KAFKA_HOME=\${TOOLS_HOME:=\$HOME/tools}/kafka_\${SCALA_VERSION_MAJOR:-${scala}}-\${KAFKA_VERSION}
-
-export PATH=\${KAFKA_HOME}/bin:\${PATH}
-EOD
-
-  chmod ugo+x "${config}"
-  echo "${config}"
-}    
-
 function install_kafka_binaries {
   local default="2.8.0"
   local current="${KAFKA_VERSION:-${default}}"
@@ -63,9 +41,6 @@ function install_kafka_binaries {
     if [ -L "${tools}/${symlink}" ] ;then rm "${tools}/${symlink}" ;fi
     ln -s "${folder}" "${tools}/${symlink}"
   fi
-
-  local config="${VIRTUAL_ENV:-.venv}"/postactivate/postactivate.d/360-kafka.sh
-  __install_kafka_activator "${config}" "${version}" "${scala}" 
 }
 
 
