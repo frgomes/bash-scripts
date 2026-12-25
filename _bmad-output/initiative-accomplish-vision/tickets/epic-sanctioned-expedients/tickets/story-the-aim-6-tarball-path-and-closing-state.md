@@ -47,7 +47,7 @@ dbeaver rebuilds on the aim-6 convention — the official tarball from its GitHu
 | [REQ-05] | grep `bash_install_tar` in `bin/` | only pulsar calls it (dbeaver's call is gone); pulsar is the k8s category's — tar dies there | file inspection |
 | [REQ-09] | inspect every rewritten script | no venv or apt code remains; arch-mapping only where the expedient selects the artifact (dbeaver's file selection); each installs by its expedient (shim / uv tool / tarball) | file inspection |
 | [REQ-09] | `find bin sbin -maxdepth 1 -type f \| wc -l` (T7.1) | 166 — unchanged from story 1 (dbeaver rewrites in place), floor ≥150 PASS | CLI |
-| [INV-1] | the maintainer's cold-user re-pass: `./test-vision.sh`; `VISION_HEAVY=1 ./test-vision.sh` | light and heavy re-pass; the sole FAIL is T0.2's by-design one; counts match the recorded re-pass | CLI (hitl) |
+| [INV-1] | the maintainer's cold-user re-pass as rose: `./test-vision.sh`; `VISION_HEAVY=1 ./test-vision.sh` from her clone | the rose runs report zero FAILs — light 24/0/8, heavy 32/0/5 (T0.2 passes: `isolated HOME: /home/rose`); the rgomes-family recorded re-pass (light 23/1/8, heavy 31/1/5, T0.2 the sole by-design FAIL) stands as the per-story gate | CLI (hitl) |
 
 Verify: run `install_dbeaver` (and `install_dbeaver latest` — the same float), then a pinned tag; confirm the unpack at `~/.local/share/dbeaver/` and the `~/.local/bin/dbeaver` symlink resolving in each case; confirm only pulsar calls `bash_install_tar`; inspect the rewritten scripts for venv/apt/arch code; the maintainer re-passes the harness cold.
 
