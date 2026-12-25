@@ -17,7 +17,7 @@ function install_thunderbird_binaries {
 
   if [ ! -e "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension} ] ;then
     command -v curl >/dev/null 2>&1 || apt+ install curl
-    curl https://download-installer.cdn.mozilla.net/pub/${name}/releases/${version}/${osarch}-${hwarch}/${lang}/${name}-${version}.${tar.xz} -o "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension}
+    curl https://download-installer.cdn.mozilla.net/pub/${name}/releases/${version}/${osarch}-${hwarch}/${lang}/${name}-${version}.${extension} -o "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension}
   fi
 
   local tools="${TOOLS_HOME:=$HOME/tools}"
