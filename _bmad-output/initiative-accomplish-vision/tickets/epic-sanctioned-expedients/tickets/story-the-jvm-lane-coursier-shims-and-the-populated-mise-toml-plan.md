@@ -3,7 +3,7 @@ title: 'Story 3.1 — the JVM lane: coursier shims, the populated mise.toml, and
 type: feature
 ticket: '1'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: 'eda5389f9d0ea49c9cc6db86391c6bf9d36f56bb'
 route: full
 route_source: auto
