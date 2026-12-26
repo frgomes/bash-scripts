@@ -1,9 +1,0 @@
-#!/bin/bash
-
-function java_jpda_status {
-  local port=$1
-  local port=${port:=5005}
-  ps -ef | grep -F java | grep -F jdwp | grep -F "transport=dt_socket,address="
-}
- 
-java_jpda_status 

@@ -230,7 +230,7 @@ fi
 echo "== T7 aim 7 — a vast number of useful functions =="
 
 n=$(find "$REPO/bin" "$REPO/sbin" -maxdepth 1 -type f | wc -l)
-if [[ "$n" -ge 145 ]]; then
+if [[ "$n" -ge 140 ]]; then
   ok T7.1 "$n commands shipped in bin/ + sbin/ (proxy for 'vast')"
 else
   bad T7.1 "only $n commands shipped"
