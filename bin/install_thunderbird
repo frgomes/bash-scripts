@@ -17,7 +17,7 @@ function install_thunderbird_binaries {
     curl https://download-installer.cdn.mozilla.net/pub/${name}/releases/${version}/${osarch}-${hwarch}/${lang}/${name}-${version}.${extension} -o "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension}
   fi
 
-  local tools="${XDG_DATA_HOME}"
+  local tools="${XDG_DATA_HOME:-${HOME}/.local/share}"
   local bin="${tools}/../bin"
   [[ ! -d "${tools}" ]] && mkdir -p "${tools}"
   [[ ! -d "${tools}/${folder}" ]] && tar -C "${tools}" -xp${uncompress}f "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension}

@@ -14,7 +14,7 @@ function install_firefox_binaries {
     curl "${url}" -o "${file}"
   fi
 
-  local tools="${XDG_DATA_HOME}"
+  local tools="${XDG_DATA_HOME:-${HOME}/.local/share}"
   local bin="${tools}/../bin"
   [[ ! -d "${tools}" ]] && mkdir -p "${tools}"
   [[ ! -d "${tools}/${folder}" ]] && tar -C "${tools}" -xpJf "${file}"

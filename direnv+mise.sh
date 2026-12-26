@@ -28,11 +28,12 @@ function __mise_install {
   which mise > /dev/null 2>&1 || (curl https://mise.run | MISE_INSTALL_PATH="${XDG_DATA_HOME}/../bin/mise" bash)
 
   local DIRENV_MISE="${XDG_CONFIG_HOME}/direnv/lib/use_mise.sh"
-  if [[ ! -f "$DIRENV_MISE" ]] || ! grep -q "use_mise" "$DIRENV_MISE" || ! grep -q "XDG_DATA_HOME" "$DIRENV_MISE"; then
+  if [[ ! -f "$DIRENV_MISE" ]] || ! grep -q "use_mise" "$DIRENV_MISE" || ! grep -q "XDG_DATA_HOME:=" "$DIRENV_MISE"; then
 ##-----------------------------------------------------------------------------------
 mkdir -p $(dirname "${DIRENV_MISE}")
 cat <<'EOD' > "$DIRENV_MISE"
 # use_mise — direnv integration for mise; XDG variables resolve at load time.
+: "${XDG_DATA_HOME:=${HOME}/.local/share}"
 use_mise() {
   export PATH="${XDG_DATA_HOME}/../bin:$PATH"
 
