@@ -10,9 +10,11 @@ function __mise_direnv_install {
   if command -v direnv > /dev/null 2>&1; then
     return 0
   else
-    export BIN_PATH="${XDG_DATA_HOME}/../bin"
-    [[ -d "${BIN_PATH}" ]] || mkdir -p "${BIN_PATH}"
-    curl -sSfL https://direnv.net/install.sh | bash > /dev/null
+    export bin_path="${XDG_DATA_HOME:=${HOME}/.local/share}/../bin"
+    [[ -d "${bin_path}" ]] || mkdir -p "${bin_path}" 
+    curl -sSfL https://direnv.net/install.sh | bash
+    export PATH="${bin_path}:${PATH}"
+    hash -r
   fi
 
   if ! command -v direnv > /dev/null 2>&1; then
@@ -55,10 +57,20 @@ function __mise_create_user_global_locations {
   export PATH="${PATH}:${XDG_CACHE_HOME}/.bun/bin:${XDG_DATA_HOME}/npm-global/bin"
 }
 function __mise_install_user_global_applications {
-  for core in rust@stable uv@latest bun@latest node@lts java@lts ;do
+  for core in rust@stable uv@latest bun@latest node@lts ;do
     "${XDG_DATA_HOME}/../bin/mise" use -g ${core}
   done
-  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${XDG_DATA_HOME}/mise/installs/java/global/bin:${XDG_DATA_HOME}/coursier/bin"
+
+  ## We do not install java globally; we do not install coursier globally; but we reserve the PATH for them.
+  RESERVED_PATH_JAVA="${XDG_DATA_HOME}/mise/installs/java/global/bin"
+  RESERVED_PATH_COURSIER="${XDG_DATA_HOME}/mise/installs/coursier/global/bin"
+
+  ## Installation scripts which depend on `cs` (coursier) must make sure that `java` and `coursier` are installed globally, in case specific versions are not installed.
+  # [[ $(command -v java) ]] || mise use -g java@lts
+  # [[ $(command -v cs) ]] || mise use -g coursier@latest
+
+  # Export PATH with reserved entris for java@lts and coursier@latest
+  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${RESERVED_PATH_JAVA}:${RESERVED_PATH_COURSIER}"
 }
 __mise_direnv_install
 __mise_install
