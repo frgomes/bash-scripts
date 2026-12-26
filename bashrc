@@ -57,9 +57,6 @@ fi
 function __bash_define_notorious_locations() {
 # echo "[ define notorious locations ]"
 export DOWNLOADS="${DOWNLOADS:=${HOME}/Downloads}"
-export DOCUMENTS="${DOCUMENTS:=${HOME}/Documents}"
-export MEDIA="${MEDIA:=${HOME}/Media}"
-export SOFTWARE="${SOFTWARE:=$HOME/Downloads}"
 export WORKSPACE="${WORKSPACE:=${HOME}/workspace}"
 }
 
