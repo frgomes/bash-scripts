@@ -105,7 +105,7 @@ fi
 
 if command -v npm >/dev/null 2>&1; then
   pfx=$(npm config get prefix 2>/dev/null)
-  if [[ "$pfx" == "$HOME/.local/npm-global" ]]; then ok T1.3 "npm global prefix is user-space: $pfx"
+  if [[ "$pfx" == "$HOME/.local/share/npm-global" ]]; then ok T1.3 "npm global prefix is user-space: $pfx"
   else bad T1.3 "npm global prefix is not user-space: $pfx"; fi
 else
   meh T1.3 "npm not on PATH"
