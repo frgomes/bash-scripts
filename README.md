@@ -26,6 +26,17 @@ This package aims to be convenient in these aspects:
 9. Opinionated installation of packages useful by Emacs.
 
 
+## First-class citizens
+
+This package makes `rust`, `bun` and `uv` first-class citizens: installed under user space, without root, recorded by `mise` through `install+ <tool>`.
+
+`python` is a first-class citizen too — but provided by the operating system, by the given Linux distribution. The package works with the `python3` your distribution ships and never installs one of its own.
+
+`node` is supported by muscle memory: several users still reach for `node` instead of more modern alternatives, so it remains a first-class citizen.
+
+The java ecosystem follows the same philosophy — this package suggests, but does not enforce: `java` and `coursier` are neither required nor pre-installed, and every installer of a java-ecosystem application pro-actively installs `java@lts` and `coursier@latest` globally, like `install_ammonite` does, at the moment the end user needs them.
+
+
 ## Environment
 
 This library responds to user demands; the end user holds `.envrc` and `mise.toml`, not the library. `install+ <tool>` populates `mise.toml` under the directory the user chooses — the current one, or `-C <dir>` — and the library never decides that location, nor requires either file under any specific one. The user drives their creation and changes; the library reacts.
