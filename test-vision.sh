@@ -264,10 +264,10 @@ meh T8.3 "MANUAL: type 'true # vision-t8' at the prompt, then in a SECOND termin
 
 echo "== T9 aim 9 — opinionated Emacs packages =="
 
-if bash -c "source '${REPO}/postinstall-user.sh' >/dev/null 2>&1; type -t postinstall_user_download_dot_emacs_dot_d >/dev/null && echo yes || echo no" | grep -q yes; then
-  ok T9.1 "postinstall_user_download_dot_emacs_dot_d defined in postinstall-user.sh"
+if [[ -x "${REPO}/bin/emacs_configure" ]] && grep -q "doomemacs/core" "${REPO}/bin/emacs_configure"; then
+  ok T9.1 "emacs_configure present, executable, and carries the Doom Emacs mechanism"
 else
-  bad T9.1 "emacs dot-files step not found in postinstall-user.sh"
+  bad T9.1 "emacs_configure not found, not executable, or missing the Doom Emacs clone in bin/"
 fi
 
 if command -v emacs >/dev/null 2>&1; then
