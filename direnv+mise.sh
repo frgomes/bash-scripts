@@ -42,10 +42,10 @@ EOD
 }
 function __mise_create_user_global_locations {
   # global location for NPM packages, but under the user space
-  [[ -d ~/.local/npm-global ]] || mkdir -p ~/.local/npm-global
+  [[ -d ~/.local/share/npm-global ]] || mkdir -p ~/.local/share/npm-global
   [[ -f ~/.npmrc ]] || touch ~/.npmrc
-  [[ $(grep prefix ~/.npmrc) ]] || echo "prefix=${HOME}/.local/npm-global" >> ~/.npmrc
-  export PATH="${PATH}:${HOME}/.cache/.bun/bin:${HOME}/.local/npm-global/bin"
+  [[ $(grep prefix ~/.npmrc) ]] || echo "prefix=${HOME}/.local/share/npm-global" >> ~/.npmrc
+  export PATH="${PATH}:${HOME}/.cache/.bun/bin:${HOME}/.local/share/npm-global/bin"
 }
 function __mise_install_user_global_applications {
   for core in rust@stable uv@latest bun@latest node@lts java@lts ;do
