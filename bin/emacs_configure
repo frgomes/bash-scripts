@@ -2,9 +2,9 @@
 
 set -euo pipefail
 
-# aim 9 — opinionated installation of packages useful by Emacs.
+# Opinionated installation of packages useful by Emacs.
 # The := fallbacks let the script stand alone under a bare HOME;
-# direnv+mise.sh owns the XDG defaults (REQ-04).
+# NOTE: direnv+mise.sh owns the XDG defaults
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:=${HOME}/.config}"
 WORKSPACE="${WORKSPACE:=${HOME}/workspace}"
 
