@@ -7,6 +7,7 @@ set -euo pipefail
 # NOTE: direnv+mise.sh owns the XDG defaults
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:=${HOME}/.config}"
 WORKSPACE="${WORKSPACE:=${HOME}/workspace}"
+DOOM_CONFIG="${DOOM_CONFIG:=https://github.com/frgomes/doom-config}"
 
 # install DoomEmacs, if not installed yet
 [[ -d "${XDG_CONFIG_HOME}" ]] || mkdir -p "${XDG_CONFIG_HOME}"
@@ -14,7 +15,7 @@ WORKSPACE="${WORKSPACE:=${HOME}/workspace}"
 
 # clone the doom-config repository
 [[ -d "${WORKSPACE}" ]] || mkdir -p "${WORKSPACE}"
-[[ -d "${WORKSPACE}/doom-config" ]] || git clone https://github.com/frgomes/doom-config "${WORKSPACE}/doom-config"
+[[ -d "${WORKSPACE}/doom-config" ]] || git clone "${DOOM_CONFIG}" "${WORKSPACE}/doom-config"
 
 # create symbolic links, if not there yet — -e skips what is already
 # present (a real config dir is one Doom reads itself); ln -sfn
