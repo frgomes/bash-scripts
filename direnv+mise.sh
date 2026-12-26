@@ -63,7 +63,8 @@ function __mise_install_user_global_applications {
 
   ## We do not install java globally; we do not install coursier globally; but we reserve the PATH for them.
   RESERVED_PATH_JAVA="${XDG_DATA_HOME}/mise/installs/java/global/bin"
-  RESERVED_PATH_COURSIER="${XDG_DATA_HOME}/mise/installs/coursier/global/bin"
+  RESERVED_PATH_CS="${XDG_DATA_HOME}/mise/installs/coursier/global/bin"
+  RESERVED_PATH_CS_APPS="${XDG_DATA_HOME}/coursier/bin"
 
   ## Installation scripts which depend on `cs` (coursier) must make sure that `java` and `coursier` are installed globally, in case specific versions are not installed.
   # [[ $(command -v java) ]] || mise use -g java@lts
@@ -71,7 +72,7 @@ function __mise_install_user_global_applications {
 
   # Export PATH with reserved entries for java@lts and coursier@latest, plus
   # the coursier launcher directory where cs install/bootstrap drop the apps.
-  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${RESERVED_PATH_JAVA}:${RESERVED_PATH_COURSIER}:${XDG_DATA_HOME}/coursier/bin"
+  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${RESERVED_PATH_JAVA}:${RESERVED_PATH_CS}:${RESERVED_PATH_CS_APPS}"
 }
 __mise_direnv_install
 __mise_install
