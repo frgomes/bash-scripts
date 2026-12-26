@@ -25,6 +25,13 @@ DOOM_CONFIG="${DOOM_CONFIG:=https://github.com/frgomes/doom-config}"
 [[ -e "${HOME}/.local/bin/doom" ]] || ln -sfn "${XDG_CONFIG_HOME}/emacs/bin/doom" "${HOME}/.local/bin/doom"
 
 # install packages and sync — DOOMDIR follows the link wherever
-# XDG_CONFIG_HOME points (doom reads ~/.config/doom literally otherwise)
-DOOMDIR="${XDG_CONFIG_HOME}/doom" "${HOME}/.local/bin/doom" upgrade --force
-DOOMDIR="${XDG_CONFIG_HOME}/doom" "${HOME}/.local/bin/doom" sync
+# XDG_CONFIG_HOME points (doom reads ~/.config/doom literally otherwise).
+# doom's bin is an emacs wrapper: the refresh needs emacs on PATH, and the
+# package suggests but does not enforce — without emacs the setup above
+# stands, and the refresh skips with a note.
+if command -v emacs >/dev/null 2>&1; then
+  DOOMDIR="${XDG_CONFIG_HOME}/doom" "${HOME}/.local/bin/doom" upgrade --force
+  DOOMDIR="${XDG_CONFIG_HOME}/doom" "${HOME}/.local/bin/doom" sync
+else
+  echo "emacs absent — doom refresh skipped (the package suggests, does not enforce)" >&2
+fi

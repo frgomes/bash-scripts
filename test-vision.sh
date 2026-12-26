@@ -273,7 +273,7 @@ fi
 if command -v emacs >/dev/null 2>&1; then
   ok T9.2 "emacs on PATH: $(emacs --version 2>/dev/null | head -1)"
 else
-  meh T9.2 "emacs absent — DECISION NEEDED: does the package install emacs, or assume the distro provides it?"
+  meh T9.2 "emacs absent — the package assumes the distro provides Emacs; it suggests, but does not enforce"
 fi
 
 echo
