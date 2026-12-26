@@ -11,7 +11,7 @@ function __mise_direnv_install {
     return 0
   else
     export bin_path="${XDG_DATA_HOME:=${HOME}/.local/share}/../bin"
-    [[ -d "${bin_path}" ]] || mkdir -p "${bin_path}" 
+    [[ -d "${bin_path}" ]] || mkdir -p "${bin_path}"
     curl -sSfL https://direnv.net/install.sh | bash
     export PATH="${bin_path}:${PATH}"
     hash -r
@@ -69,8 +69,9 @@ function __mise_install_user_global_applications {
   # [[ $(command -v java) ]] || mise use -g java@lts
   # [[ $(command -v cs) ]] || mise use -g coursier@latest
 
-  # Export PATH with reserved entris for java@lts and coursier@latest
-  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${RESERVED_PATH_JAVA}:${RESERVED_PATH_COURSIER}"
+  # Export PATH with reserved entries for java@lts and coursier@latest, plus
+  # the coursier launcher directory where cs install/bootstrap drop the apps.
+  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${RESERVED_PATH_JAVA}:${RESERVED_PATH_COURSIER}:${XDG_DATA_HOME}/coursier/bin"
 }
 __mise_direnv_install
 __mise_install

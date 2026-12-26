@@ -4,7 +4,8 @@ function __install_scala_metals_worker() (
   local bin="${1}"
   local spec="${2}"
 
-  command -v cs > /dev/null 2>&1 && cs --version > /dev/null 2>&1 || install+ coursier
+  command -v java >/dev/null 2>&1 && java --version >/dev/null 2>&1 || mise use -g java@lts
+  command -v cs   >/dev/null 2>&1 && cs --version   >/dev/null 2>&1 || mise use -g coursier@latest
   cs bootstrap \
      --java-opt -Xss4m \
      --java-opt -Xms100m \
@@ -35,7 +36,8 @@ function __install_scala_metals_emacs() (
 )
 
 function install_scala_metals_emacs {
-  command -v cs >/dev/null 2>&1 && cs --version >/dev/null 2>&1 || install+ coursier
+  command -v java >/dev/null 2>&1 && java --version >/dev/null 2>&1 || mise use -g java@lts
+  command -v cs   >/dev/null 2>&1 && cs --version   >/dev/null 2>&1 || mise use -g coursier@latest
 
   local name=metals
   local coord=org.scalameta:metals_2.13
@@ -43,7 +45,7 @@ function install_scala_metals_emacs {
   local spec="${coord}:latest.release"
   [[ -n "${version}" ]] && spec="${coord}:${version}"
   echo "${name}: installing ${spec}" 1>&2
-  local bin="${HOME}/.local/share/coursier/bin"
+  local bin="${XDG_DATA_HOME:-${HOME}/.local/share}/coursier/bin"
   __install_scala_metals_emacs "${bin}" "${spec}"
 
   hash -r

@@ -1,7 +1,8 @@
 #!/bin/bash -eu
 
 function install_bfg {
-  command -v cs >/dev/null 2>&1 && cs --version >/dev/null 2>&1 || install+ coursier
+  command -v java >/dev/null 2>&1 && java --version >/dev/null 2>&1 || mise use -g java@lts
+  command -v cs   >/dev/null 2>&1 && cs --version   >/dev/null 2>&1 || mise use -g coursier@latest
 
   local name=bfg
   local version="${1:-${BFG_VERSION:-}}"
@@ -10,6 +11,9 @@ function install_bfg {
   local spec="${coord}:latest.release"
   [[ -n "${version}" ]] && spec="${coord}:${version}"
   echo "${name}: installing ${spec}" 1>&2
+
+  local bin="${XDG_DATA_HOME:-${HOME}/.local/share}/coursier/bin"
+  mkdir -p "${bin}"
   cs bootstrap "${spec}" -o "${bin}/${name}" --force --quiet &&
     hash -r && command -v "${name}"
 }

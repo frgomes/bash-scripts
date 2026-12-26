@@ -1,7 +1,8 @@
 #!/bin/bash -eu
 
 function install_ammonite {
-  command -v cs >/dev/null 2>&1 && cs --version >/dev/null 2>&1 || install+ coursier
+  command -v java >/dev/null 2>&1 && java --version >/dev/null 2>&1 || mise use -g java@lts
+  command -v cs   >/dev/null 2>&1 && cs --version   >/dev/null 2>&1 || mise use -g coursier@latest
 
   local name=amm
   local version="${1:-${AMMONITE_VERSION:-}}"
