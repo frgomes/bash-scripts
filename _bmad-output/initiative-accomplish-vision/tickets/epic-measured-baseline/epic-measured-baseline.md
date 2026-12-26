@@ -82,7 +82,7 @@ The maintainer and any future agent can run one command from a fresh clone and k
 ## Notes
 
 - Decision (2026-12-22): the heavy run measures `install_kubectl` as-is; the pilot's re-point follows in epic-mise-migration (brief WS-A).
-- Open question: aim 9 scope — install Emacs, or own only the opinionated `.emacs.d`? (test-plan decision 1). Owner: maintainer. Default: freeze T9 as-is.
+- Open question: aim 9 scope — install Emacs, or own only the opinionated `.emacs.d`? (test-plan decision 1). Owner: maintainer. Default: freeze T9 as-is. *(Closed 2026-12-26 — the maintainer's decision settles it as the initiative's Notes record: the package assumes the distro provides Emacs and does not require it; T9 stays frozen, and T9.2's skip message now states the decision.)*
 - Decision (2026-12-22): no `prd-epic` — hobby stakes; the parent brief, test plan, and harness settle how this epic works (PRD judgment gate, slice.md).
 - Decision (2026-12-22): aim-9 applied at its recorded default during refinement — T9 keeps its current shape; the install-vs-own call reopens T9's shape and SC-2's wording.
 - Decision (2026-12-22): two-story split per the approved lanes — S1 harness-at-root (REQ-01..03), S2 cold heavy + baseline (REQ-04..09); S2 `after` S1, the root harness being the gate.
