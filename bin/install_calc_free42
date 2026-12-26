@@ -1,4 +1,5 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 function install_free42_binaries {
   local file=Free42Linux.tgz
@@ -6,10 +7,9 @@ function install_free42_binaries {
   local folder=free42
   local symlink=
   local executable=free42dec
-  local name=Free42
-  local icon=free42icon-128x128.xpm
 
-  local tools=${TOOLS_HOME:=$HOME/tools}
+  local tools=${XDG_DATA_HOME}
+  local bin=${tools}/../bin
   local Software="${SOFTWARE:=/mnt/omv/Software}"
 
   [[ ! -d "${DOWNLOADS:-${HOME}/Downloads}" ]] && mkdir -p "${DOWNLOADS:-${HOME}/Downloads}"
@@ -27,7 +27,7 @@ function install_free42_binaries {
     curl "${url}" -o "${archive}"
   fi
 
-  if [ ! -d ${tools}/${folder} ] ;then
+  if [ ! -e ${tools}/${folder}/${executable} ] ;then
     mkdir -p ${tools}/${folder}
     tar -C ${tools}/${folder} --strip-components 1 -xpf ${archive}
   fi
@@ -36,38 +36,23 @@ function install_free42_binaries {
     [[ ! -L ${tools}/${symlink} ]] && ln -s ${folder} ${tools}/${symlink}
   fi
   if [ ! -z ${executable} ] ;then
-    [[ ! -L ~/bin/${executable} ]] && ln -s ${tools}/${folder}/${executable} ~/bin
-    echo ~/bin/${executable}
+    [[ ! -d ${bin} ]] && mkdir -p ${bin}
+    [[ ! -L ${bin}/${executable} ]] && ln -s ${tools}/${folder}/${executable} ${bin}
+    echo ${bin}/${executable}
   fi
-
-  [[ -d ~/.local/share/applications/ ]] || mkdir -p ~/.local/share/applications/
-  cat <<EOF > ~/.local/share/applications/${name}.desktop
-[Desktop Entry]
-Name=${name}
-Comment=Free42 Calaulator
-Encoding=UTF-8
-Version=1.0
-Exec=${tools}/${folder}/${executable}
-Icon=${tools}/${folder}/${icon}
-Terminal=false
-Type=Application
-Category=Utilities
-StartupNotify=true
-EOF
 }
 
 function install_free42_skins {
   local layouts="42ctplus.layout Andy480x800.layout Ehrling42sm.layout HP-41.layout kacskin.layout KD0GLS_Compact.layout SemiAuto42b.layout"
   local url=https://thomasokken.com/free42/skins/desktop
-  local folder=free42
 
-  [[ ! -d ~/.local/share/free42 ]] && mkdir -p ~/.local/share/free42
+  [[ ! -d "${XDG_DATA_HOME}/free42" ]] && mkdir -p "${XDG_DATA_HOME}/free42"
 
   command -v curl >/dev/null 2>&1 || apt+ install curl
   for layout in ${layouts} ;do
       local gif=$(basename ${layout} .layout).gif
-      [[ ! -e ~/.local/share/free42/${layout} ]] && curl "${url}/${layout}" -o ~/.local/share/free42/${layout}
-      [[ ! -e ~/.local/share/free42/${gif} ]]    && curl "${url}/${gif}"    -o ~/.local/share/free42/${gif}
+      [[ ! -e "${XDG_DATA_HOME}/free42/${layout}" ]] && curl "${url}/${layout}" -o "${XDG_DATA_HOME}/free42/${layout}"
+      [[ ! -e "${XDG_DATA_HOME}/free42/${gif}" ]]    && curl "${url}/${gif}"    -o "${XDG_DATA_HOME}/free42/${gif}"
   done
 }
 
@@ -79,7 +64,7 @@ function __install_free42 {
 }
 
 
-if [ $_ != $0 ]; then
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
   # echo "Script is being sourced: list all functions"
   grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
 else

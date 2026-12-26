@@ -1,4 +1,5 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 
 function install_wp34s_binaries {
@@ -7,10 +8,9 @@ function install_wp34s_binaries {
   local folder=wp34s
   local symlink=
   local executable=WP-34s
-  local name=WP-34s
-  local icon=wp34s-logo.png
 
-  local tools=${TOOLS_HOME:=$HOME/tools}
+  local tools=${XDG_DATA_HOME}
+  local bin=${tools}/../bin
   local Software="${SOFTWARE:=/mnt/omv/Software}"
 
   [[ ! -d "${DOWNLOADS:-${HOME}/Downloads}" ]] && mkdir -p "${DOWNLOADS:-${HOME}/Downloads}"
@@ -37,21 +37,10 @@ function install_wp34s_binaries {
     [[ ! -L ${tools}/${symlink} ]] && ln -s ${folder} ${tools}/${symlink}
   fi
   if [ ! -z ${executable} ] ;then
-    [[ ! -L ~/bin/${executable} ]] && ln -s ${tools}/${folder}/${executable} ~/bin
-    echo ~/bin/${executable}
+    [[ ! -d ${bin} ]] && mkdir -p ${bin}
+    [[ ! -L ${bin}/${executable} ]] && ln -s ${tools}/${folder}/${executable} ${bin}
+    echo ${bin}/${executable}
   fi
-
-  [[ -d ~/.local/share/applications/ ]] || mkdir -p ~/.local/share/applications/
-  cat <<EOF > ~/.local/share/applications/${executable}.desktop
-[Desktop Entry]
-Name=${name}
-Comment=
-Exec=${tools}/${folder}/${executable}
-Icon=${tools}/${folder}/${icon}
-Terminal=false
-Type=Application
-EOF
-
 }
 
 function __install_calc_wp34s {
@@ -62,7 +51,7 @@ function __install_calc_wp34s {
 }
 
 
-if [ $_ != $0 ]; then
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
   # echo "Script is being sourced: list all functions"
   grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
 else

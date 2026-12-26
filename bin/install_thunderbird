@@ -1,13 +1,10 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 function install_thunderbird_binaries {
   [[ ! -d "${DOWNLOADS:-${HOME}/Downloads}" ]] && mkdir -p "${DOWNLOADS:-${HOME}/Downloads}"
   local name=thunderbird
   local folder=thunderbird
-  local title=Thunderbird
-  local comment="Mail Reader"
-  local executable=thunderbird
-  local icon=chrome/icons/default/default32.png
   local lang=$(echo $LANG | cut -d. -f1 | sed "s/_/-/")
   local hwarch=$(uname -m | tr '[:upper:]' '[:lower:]')
   local osarch=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -20,23 +17,13 @@ function install_thunderbird_binaries {
     curl https://download-installer.cdn.mozilla.net/pub/${name}/releases/${version}/${osarch}-${hwarch}/${lang}/${name}-${version}.${extension} -o "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension}
   fi
 
-  local tools="${TOOLS_HOME:=$HOME/tools}"
+  local tools="${XDG_DATA_HOME}"
+  local bin="${tools}/../bin"
   [[ ! -d "${tools}" ]] && mkdir -p "${tools}"
   [[ ! -d "${tools}/${folder}" ]] && tar -C "${tools}" -xp${uncompress}f "${DOWNLOADS:-${HOME}/Downloads}"/${name}-${version}.${extension}
-  [[ ! -d ~/bin ]] && mkdir -p ~/bin
-  [[ ! -L ~/bin/"${name}" ]] && ln -s "${tools}/${name}/${name}" ~/bin/"${name}"
-  echo ~/bin/${name}
-
-  [[ -d ~/.local/share/applications/ ]] || mkdir -p ~/.local/share/applications/
-  cat <<EOF > ~/.local/share/applications/${name}.desktop
-[Desktop Entry]
-Name=${title}
-Comment=${comment}
-Exec=${tools}/${folder}/${executable}
-Icon=${tools}/${folder}/${icon}
-Terminal=false
-Type=Application
-EOF
+  [[ ! -d "${bin}" ]] && mkdir -p "${bin}"
+  [[ ! -L "${bin}/${name}" ]] && ln -s "${tools}/${folder}/${name}" "${bin}/${name}"
+  echo "${bin}/${name}"
 }
 
 function __install_thunderbird {
@@ -47,7 +34,7 @@ function __install_thunderbird {
 }
 
 
-if [ $_ != $0 ]; then
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
   # echo "Script is being sourced: list all functions"
   grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
 else

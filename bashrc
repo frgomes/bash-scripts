@@ -61,7 +61,6 @@ export DOCUMENTS="${DOCUMENTS:=${HOME}/Documents}"
 export MEDIA="${MEDIA:=${HOME}/Media}"
 export SOFTWARE="${SOFTWARE:=$HOME/Downloads}"
 export WORKSPACE="${WORKSPACE:=${HOME}/workspace}"
-export TOOLS_HOME="${TOOLS_HOME:=$HOME/tools}"
 }
 
 

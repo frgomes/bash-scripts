@@ -33,8 +33,8 @@ meh() { printf 'SKIP  %-6s %s\n' "$1" "$2"; skip=$((skip+1)); }
 
 echo "== T0 boot contract and isolation =="
 
-if [[ -n "${PROMPT_COMMAND:-}" || -n "${TOOLS_HOME:-}" ]]; then
-  ok T0.1 "booted environment — bashrc markers present (PROMPT_COMMAND/TOOLS_HOME)"
+if [[ -n "${PROMPT_COMMAND:-}" ]]; then
+  ok T0.1 "booted environment — bashrc marker present (PROMPT_COMMAND)"
 else
   bad T0.1 "no bashrc markers — the boot chain has not run in this shell"
   echo
@@ -211,17 +211,17 @@ if [[ "${VISION_HEAVY:-0}" == "1" ]]; then
   fi
   if install_firefox; then ok T6.1 "install_firefox succeeded"
   else bad T6.1 "install_firefox failed"; fi
-  if [[ -L "$HOME/bin/firefox" && -e "$HOME/bin/firefox" ]]; then
-    ok T6.2 "~/bin/firefox symlink created: $(readlink "$HOME/bin/firefox")"
+  if [[ -L "$HOME/.local/bin/firefox" && -e "$HOME/.local/bin/firefox" ]]; then
+    ok T6.2 "~/.local/bin/firefox symlink created: $(readlink "$HOME/.local/bin/firefox")"
   else
-    bad T6.2 "~/bin/firefox symlink missing"
+    bad T6.2 "~/.local/bin/firefox symlink missing"
   fi
   if install_thunderbird; then ok T6.3 "install_thunderbird succeeded"
   else bad T6.3 "install_thunderbird failed"; fi
-  if [[ -L "$HOME/bin/thunderbird" && -e "$HOME/bin/thunderbird" ]]; then
-    ok T6.4 "~/bin/thunderbird symlink created: $(readlink "$HOME/bin/thunderbird")"
+  if [[ -L "$HOME/.local/bin/thunderbird" && -e "$HOME/.local/bin/thunderbird" ]]; then
+    ok T6.4 "~/.local/bin/thunderbird symlink created: $(readlink "$HOME/.local/bin/thunderbird")"
   else
-    bad T6.4 "~/bin/thunderbird symlink missing"
+    bad T6.4 "~/.local/bin/thunderbird symlink missing"
   fi
 else
   meh T6.1 "install_firefox + install_thunderbird (re-run with VISION_HEAVY=1)"
