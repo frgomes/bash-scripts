@@ -1,12 +1,6 @@
 #!/bin/bash -eu
 
 function install_pulsar_binaries {
-  ## Self-contained (aim: pretty simple installation scripts — the
-  ## bash_install_* helper family is extinct; the logic below is the
-  ## tar worker's, inlined): find the version, download the archive,
-  ## unpack with a bare tar line, symlink onto the boot chain's PATH.
-  ## No postactivate init script, no ${VIRTUAL_ENV} — the venv era is
-  ## abandoned; the symlink lands in ~/.local/bin (the dbeaver precedent).
   local name=pulsar
   local latest="$(curl -s https://pulsar.apache.org/en/versions | grep -E '<h3>[0-9.]+</h3>]' | head -1 | sed -E 's|<h3>([0-9.]+)</h3>|\1|')"
   echo "${name}: latest version: ${latest:-(not detected)}" 1>&2
