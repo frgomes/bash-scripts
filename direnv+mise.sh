@@ -53,7 +53,15 @@ function __mise_create_user_global_locations {
   # global location for NPM packages, but under the user space
   [[ -d "${XDG_DATA_HOME}/npm-global" ]] || mkdir -p "${XDG_DATA_HOME}/npm-global"
   [[ -f ~/.npmrc ]] || touch ~/.npmrc
-  [[ $(grep prefix ~/.npmrc) ]] || echo "prefix=${XDG_DATA_HOME}/npm-global" >> ~/.npmrc
+  # The prefix line: fill it when missing, repair it when stale — a line
+  # predating the npm-global move would otherwise survive the boot chain.
+  if [[ $(grep "^prefix=" ~/.npmrc) == "prefix=${XDG_DATA_HOME}/npm-global" ]]; then
+    : # current — leave the file untouched (no mtime churn)
+  elif grep -q "^prefix=" ~/.npmrc; then
+    sed -i "s|^prefix=.*|prefix=${XDG_DATA_HOME}/npm-global|" ~/.npmrc
+  else
+    echo "prefix=${XDG_DATA_HOME}/npm-global" >> ~/.npmrc
+  fi
   export PATH="${PATH}:${XDG_CACHE_HOME}/.bun/bin:${XDG_DATA_HOME}/npm-global/bin"
 }
 function __mise_install_user_global_applications {
