@@ -3,7 +3,7 @@ title: 'The deletions: user-install/, httrack_fetch, kafka, pulsar, and the post
 type: chore
 ticket: 1
 created: '2026-12-26'
-status: built
+status: done
 baseline_revision: 1b9a4f9497d1c99b720fd01ea90e568b9a3847b2
 route: oneshot
 route_source: auto

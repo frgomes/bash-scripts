@@ -3,7 +3,7 @@ title: "XDG convergence: TOOLS_HOME goes extinct; the literals follow the variab
 type: refactor
 ticket: 3
 created: '2026-12-26'
-status: built
+status: done
 baseline_revision: 65a852952d4998d24a143fa5677faed311a873c9
 route: oneshot
 route_source: auto

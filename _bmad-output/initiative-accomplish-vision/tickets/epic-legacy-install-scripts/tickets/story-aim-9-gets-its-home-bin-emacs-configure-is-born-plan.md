@@ -3,7 +3,7 @@ title: 'Aim 9 gets its home: bin/emacs_configure is born'
 type: feature
 ticket: 2
 created: '2026-12-26'
-status: built
+status: done
 baseline_revision: f3b3c3cc6bace47fa63b83892aac3a52c88a987e
 route: oneshot
 route_source: auto
