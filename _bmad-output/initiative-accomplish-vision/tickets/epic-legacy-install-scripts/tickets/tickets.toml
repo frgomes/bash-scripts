@@ -1,0 +1,54 @@
+# The legacy install scripts' agreed stories, in build order.
+# Cut 2026-12-26 at the epic's refinement, verbatim from its Story Coverage
+# Matrix: S1 the deletions, S2 aim 9's home (emacs_configure), S3 XDG
+# convergence. Ordering: S2 before S1 — T9.1 anchors on postinstall-user.sh
+# until the re-point lands, so the birth precedes the deletion that removes
+# the anchor (the code stays disjoint either way); S3 after S1 — three of
+# TOOLS_HOME's consumers die in S1, and the zero-reference grep measures the
+# tree S1 leaves. The harness re-passes light and heavy after every story
+# (INV-1); S3's cold re-pass closes the epic (hitl, the E4 precedent).
+
+[[entry]]
+id = 1
+type = "story"
+title = "The deletions: user-install/, httrack_fetch, kafka, pulsar, and the postinstall pair — with their doc pages — leave the tree"
+description = "`user-install/` (nifi, solr, mongodb, zeppelin), `bin/httrack_fetch`, `bin/install_kafka`, `bin/install_pulsar`, `postinstall-user.sh`, `postinstall-sysadmin.sh`, `docs/postinstall-user.md`, and `docs/postinstall-sysadmin.md` go — grep-verified zero dangling references across the shipped tree — and the harness's command count follows (T7.1's floor holds)."
+verify = "The eight files are gone; grep finds zero inbound references from the shipped tree; `bash -n` clean; the harness re-passes light and heavy with no new FAIL and T7.1's count following the deletions."
+covers = ["REQ-01", "REQ-02"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["test-vision.sh", "README.md"]
+after = [2]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Aim 9 gets its home: bin/emacs_configure is born; the old emacs function dies with the postinstall pair"
+description = "`bin/emacs_configure` lands per the maintainer's definition, XDG-conformed with no carve-out: Doom Emacs core (`doomemacs/core`) clones under `${XDG_CONFIG_HOME}/emacs`, `frgomes/doom-config` clones under `~/workspace` and links as the doom config dir, the `doom` symlink serves from `~/.local/bin`, and an `upgrade --force` + `sync` tail refreshes on every run. The harness's aim-9 check (T9.1) re-points to it; `postinstall_user_download_dot_emacs_dot_d` dies with the postinstall pair (S1 retires the file — this story owns the re-point)."
+verify = "`emacs_configure` runs cold (doom core clones, the config link lands, `doom` resolves on PATH, the tail refreshes); T9.1 passes naming `emacs_configure`; the harness re-passes light and heavy with no new FAIL."
+covers = ["REQ-03"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["test-vision.sh", "postinstall-user.sh", "bashrc"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "XDG convergence: TOOLS_HOME goes extinct; the literals follow the variables; the exemplars' desktop semantics come down"
+description = "`bashrc`'s TOOLS_HOME export dies and `direnv+mise.sh` owns the XDG defaults (`${XDG_DATA_HOME:=$HOME/.local/share}`, `${XDG_CONFIG_HOME:=$HOME/.config}`); every shipped reference to `TOOLS_HOME` becomes the variable; `direnv+mise.sh`'s own literals converge and its generated `use_mise.sh` references the variables rather than freezing resolved paths; the four exemplars (`install_firefox`, `install_thunderbird`, `install_calc_free42`, `install_calc_wp34s`) write no `.desktop` files and their symlink writers land in `~/.local/bin`; the bun PATH entry reads `${XDG_CACHE_HOME}`; the harness's T0.1 marker wording follows. The cold-user re-pass closes the epic (hitl, the E4 precedent)."
+verify = "Zero `TOOLS_HOME` references repo-wide; zero hardcoded `~/.local`/`~/.config`/`~/.cache` literals in the migrated scripts (the variables carry them); the generated `use_mise.sh` references the variables; the four exemplars grep clean of `.desktop` and `~/bin` writers; the harness re-passes light and heavy after the story, and the maintainer's cold re-pass reports zero FAILs — the epic closes."
+covers = ["REQ-04", "REQ-05", "REQ-06", "REQ-07"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["bashrc", "direnv+mise.sh", "bin/install_firefox", "bin/install_thunderbird", "bin/install_calc_free42", "bin/install_calc_wp34s", "test-vision.sh"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true

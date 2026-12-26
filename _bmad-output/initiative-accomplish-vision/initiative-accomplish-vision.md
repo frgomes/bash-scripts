@@ -41,6 +41,7 @@ A stranger who clones the repo gets a rootless, package-manager-free, user-space
 | CAP-2 | `install+` migration — the venv-pattern registry-covered tools (the 19 bucket-① scripts plus gron, 20 tools) install through the `install+` verb into a per-directory `mise.toml`; their legacy installers are gone (brief WS-B; inventory ledger 1; scope narrowed 2026-12-22; shape re-cut by the brainstorm 2026-12-23) | epic-mise-migration | OKR-2 |
 | CAP-3 | Sanctioned expedients — registry-less tools install by their decided expedient: coursier, `uv tool`/`bun -g` delegation, or the aim-6 tarball path (inventory ledger 2 + fate table) | epic-sanctioned-expedients | OKR-2 |
 | CAP-4 | Retirement sweep — dropped apps, the venv era, dormant directories, duplicated boilerplate, and the six covered non-venv installers are gone from `bin/`; README agrees (brief WS-B) | epic-retirement-sweep | OKR-2 |
+| CAP-5 | Legacy convergence — the first-era arbitrary decisions come down on the swept tree: `user-install/` and the named scripts retire with the postinstall pair and their doc pages; aim 9 gets its home in `bin/emacs_configure`; `TOOLS_HOME` yields to the XDG variables and the hardcoded literals converge (brainstorm-mise-provisioning-shape's scope boundary; the maintainer's scope list, 2026-12-25/26) | epic-legacy-install-scripts | OKR-2 |
 
 ## Invariants
 
