@@ -3,6 +3,7 @@ topic: right-tool-for-the-job
 goal: 'Settle where user-level provisioning lives: S2''s recording home for the batch''s 15, the S3 boot-chain second caller (REQ-10), and whether one mechanism should carry all 20 — under the maintainer''s ''right tool for the job, don''t reinvent the wheel'''
 mode: partner
 created: 2026-12-23T14:26
+status: complete
 ---
 
 - (idea by coach) Session convened by the maintainer via Sofia (memlog 43): theme 'the right tool for the job' — one size does not fit all; do not reinvent the wheel. Settles S2's recording home, S3's boot-chain caller (REQ-10), and whether one mechanism carries all 20. Outcome: Decision: lines for the memlog.
