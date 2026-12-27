@@ -1,21 +1,86 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -eu
 
-function __yaml_split() {
-  command -v csplit >/dev/null 2>&1 || apt+ install coreutils
-  command -v tail >/dev/null 2>&1 || apt+ install coreutils
-  for file in "$@"; do
-    local dir=$(dirname "${file}")
-    local name=$(basename "${file}" .yaml)
-    csplit --quiet --prefix="${dir}/${name}" --suffix-format='.%03d.yaml.part' --elide-empty-files "${file}" /---/ "{*}"
-    for f in "${dir}/${name}".*.yaml.part; do
-      local kind=$(cat $f | yaml2json | jq .kind | sed 's/"//g')
-      local count=$(basename "$f" | cut -d. -f 2)
-      local fname=${name}.${count}.${kind}.yaml
-      ## echo "${f} -> ${fname}"
-      tail +2 $f >"${dir}/${fname}"
-      rm $f
-    done
-  done
+usage() {
+  printf 'Usage: %s file.yaml [file.yaml ...]\n' "${0##*/}" >&2
+  exit 2
 }
 
-__yaml_split $*
+if ! command -v bun >/dev/null 2>&1; then
+  printf 'error: bun not found in PATH\n' >&2
+  exit 2
+fi
+
+if [ "$#" -lt 1 ]; then
+  usage
+fi
+
+for file in "$@"; do
+  if [ ! -f "$file" ]; then
+    printf 'error: file not found: %s\n' "$file" >&2
+    exit 2
+  fi
+done
+
+bun - "$@" <<'EOF'
+import { readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { YAML } from "bun";
+
+for (const file of process.argv.slice(2)) {
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`io error: ${file}: ${message}`);
+    process.exit(2);
+  }
+
+  // Split into documents on separator lines: a line that is exactly "---".
+  // The separator itself is dropped; each document keeps its own text.
+  const documents: string[] = [];
+  let current: string[] = [];
+  for (const line of raw.split("\n")) {
+    if (line === "---") {
+      documents.push(current.join("\n"));
+      current = [];
+    } else {
+      current.push(line);
+    }
+  }
+  documents.push(current.join("\n"));
+
+  const base = basename(file).replace(/\.(yaml|yml)$/i, "");
+  const dir = dirname(file);
+  let index = 0;
+
+  for (const document of documents) {
+    const body = document.replace(/^\n+/, "").replace(/\s+$/, "");
+    if (!body.trim()) continue;
+
+    // The kind names the output; a document without one keeps "null",
+    // and a kind carrying "/" or whitespace is flattened for the path.
+    let kind = "null";
+    try {
+      const parsed: unknown = YAML.parse(body);
+      const k = (parsed as { kind?: unknown })?.kind;
+      if (k !== undefined && k !== null) {
+        kind = String(k).replace(/[/\s]/g, "_");
+      }
+    } catch {
+      // an unparseable document keeps the null kind
+    }
+
+    const name = `${base}.${String(index).padStart(3, "0")}.${kind}.yaml`;
+    try {
+      writeFileSync(join(dir, name), `${body}\n`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`io error: ${name}: ${message}`);
+      process.exit(2);
+    }
+    index++;
+  }
+}
+EOF

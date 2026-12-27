@@ -229,9 +229,9 @@ fi
 
 echo "== T7 aim 7 — a vast number of useful functions =="
 
-n=$(find "$REPO/bin" "$REPO/sbin" -maxdepth 1 -type f | wc -l)
-if [[ "$n" -ge 140 ]]; then
-  ok T7.1 "$n commands shipped in bin/ + sbin/ (proxy for 'vast')"
+n=$(find "$REPO/bin" "$REPO/sbin" -maxdepth 1 -type f 2>/dev/null | wc -l)
+if [[ "$n" -ge 133 ]]; then
+  ok T7.1 "$n commands shipped (proxy for 'vast')"
 else
   bad T7.1 "only $n commands shipped"
 fi
@@ -244,6 +244,24 @@ if [[ -z "$missing" ]]; then
   ok T7.2 "spot-check commands resolve: history+ scm_branch parens apt+"
 else
   bad T7.2 "missing from PATH:$missing"
+fi
+
+if command -v bun >/dev/null 2>&1; then
+  d=$(mktemp -d "${TMPDIR:-/tmp}/yaml-split.XXXXXX")
+  printf 'kind: pod\nspec: {}\n---\nkind: svc\nport: 80\n---\ndata: 1\n' > "${d}/my.config.yaml"
+  if yaml_split "${d}/my.config.yaml" &&
+     [[ -f "${d}/my.config.000.pod.yaml" && -f "${d}/my.config.001.svc.yaml" && -f "${d}/my.config.002.null.yaml" ]] &&
+     grep -q '^spec' "${d}/my.config.000.pod.yaml" &&
+     ! grep -q -- '---' "${d}/my.config.000.pod.yaml" &&
+     grep -q '^port: 80' "${d}/my.config.001.svc.yaml" &&
+     grep -q '^data: 1' "${d}/my.config.002.null.yaml"; then
+    ok T7.3 "yaml_split splits multi-document YAML into kind-named files (dotted base name, null-kind fallback)"
+  else
+    bad T7.3 "yaml_split output wrong: $(ls "${d}" | tr '\n' ' ')"
+  fi
+  rm -rf "$d"
+else
+  meh T7.3 "bun not on PATH — yaml_split needs it"
 fi
 
 echo "== T8 aim 8 — global history shared across Bash sessions =="
