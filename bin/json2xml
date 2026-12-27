@@ -83,6 +83,17 @@ function parseArgs(argv: string[]): Options | { exit: number } {
       continue;
     }
 
+    if (arg.startsWith("--indent=")) {
+      const val = arg.slice("--indent=".length);
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== val) {
+        console.error("json2xml: --indent must be an integer between 0 and 10");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
     if (arg.startsWith("-r") && arg.length > 2) {
       rootTag = arg.slice(2);
       continue;

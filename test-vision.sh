@@ -300,6 +300,28 @@ else
   meh T7.5 "bun not on PATH — the converters need it"
 fi
 
+if command -v bun >/dev/null 2>&1; then
+  if [[ "$(printf 'HELLO\n' | lower)" == "hello" ]] &&
+     [[ "$(printf 'hello\n' | upper)" == "HELLO" ]] &&
+     [[ "$(printf 'ISTANBUL\n' | lower -l tr)" == "ıstanbul" ]] &&
+     [[ "$(printf 'istanbul\n' | upper -l tr)" == "İSTANBUL" ]] &&
+     [[ "$(printf 'hello world\n' | camelCase)" == "helloWorld" ]] &&
+     [[ "$(printf 'HTTPServer\n' | camelCase)" == "httpServer" ]] &&
+     [[ "$(printf 'hello world\n' | camelCase -p)" == "HelloWorld" ]] &&
+     [[ "$(printf 'hello world\nfoo bar\n' | camelCase -L)" == $'helloWorld\nfooBar' ]] &&
+     [[ "$(printf 'helloWorldFoo\n' | snake_case)" == "hello_world_foo" ]] &&
+     [[ "$(printf 'hello world\n' | snake_case -S)" == "HELLO_WORLD" ]] &&
+     [[ "$(printf 'hello_world\n' | snake_case | camelCase)" == "helloWorld" ]] &&
+     [[ "$(printf 'hello\n' | capitalize)" == "Hello" ]] &&
+     [[ "$(printf 'hello world\n' | capitalize -w)" == "Hello World" ]]; then
+    ok T7.6 "case tools: lower/upper, Turkish locale both directions, camelCase/pascal/acronym/line-mode, snake_case/screaming, camel<->snake round-trip, capitalize"
+  else
+    bad T7.6 "case-tool contract broken"
+  fi
+else
+  meh T7.6 "bun not on PATH — the case tools need it"
+fi
+
 echo "== T8 aim 8 — global history shared across Bash sessions =="
 
 if [[ -d "$HOME/.bash_history+" ]]; then
