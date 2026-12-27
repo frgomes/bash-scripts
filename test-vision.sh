@@ -264,6 +264,18 @@ else
   meh T7.3 "bun not on PATH — yaml_split needs it"
 fi
 
+if command -v bun >/dev/null 2>&1; then
+  if [[ "$(printf 'a: 1\nb: 2\n' | yaml2xml -r root | head -n 1)" == "<root>" ]] &&
+     [[ "$(printf '{"a":1,"b":2}' | json2xml -r wrap | head -n 1)" == "<wrap>" ]] &&
+     ! printf -- 'x: 1\n---\ny: 2\n' | yaml2xml -r docs >/dev/null 2>&1; then
+    ok T7.4 "yaml2xml/json2xml -r wrap multi-key input under a single root; arrays still rc 2"
+  else
+    bad T7.4 "-r wrap contract broken"
+  fi
+else
+  meh T7.4 "bun not on PATH — the xml converters need it"
+fi
+
 echo "== T8 aim 8 — global history shared across Bash sessions =="
 
 if [[ -d "$HOME/.bash_history+" ]]; then

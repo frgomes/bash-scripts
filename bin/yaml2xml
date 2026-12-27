@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+set -eu
+
+usage() {
+  printf 'Usage: %s [-s] [-i spaces] [-r root] [file.yaml | file.yml | -]\n' "${0##*/}" >&2
+  exit 2
+}
+
+if ! command -v bun >/dev/null 2>&1; then
+  printf 'error: bun not found in PATH\n' >&2
+  exit 2
+fi
+
+indent="2"
+sort_keys="0"
+root=""
+has_root="0"
+while getopts ":si:r:" opt; do
+  case "$opt" in
+    s) sort_keys="1" ;;
+    i) indent="$OPTARG" ;;
+    r) root="$OPTARG"; has_root="1" ;;
+    *) usage ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+if [ "$#" -gt 1 ]; then
+  usage
+fi
+
+case "$indent" in
+  ''|*[!0-9]*)
+    printf 'error: indent must be a non-negative integer\n' >&2
+    exit 2
+    ;;
+esac
+
+if [ "$has_root" = 1 ] && [ -z "$root" ]; then
+  printf 'error: root must not be empty\n' >&2
+  exit 2
+fi
+
+target="${1:--}"
+tmp_file=""
+cleanup() {
+  if [ -n "$tmp_file" ] && [ -f "$tmp_file" ]; then
+    rm -f "$tmp_file"
+  fi
+}
+trap cleanup EXIT INT TERM
+
+if [ "$target" = "-" ]; then
+  tmp_file="$(mktemp "${TMPDIR:-/tmp}/yaml2xml.XXXXXX")"
+  cat >"$tmp_file"
+  input_file="$tmp_file"
+else
+  if [ ! -f "$target" ]; then
+    printf 'error: file not found: %s\n' "$target" >&2
+    exit 2
+  fi
+  input_file="$target"
+fi
+
+bun - "$input_file" "$indent" "$sort_keys" "$root" <<'EOF'
+import { readFileSync } from "node:fs";
+import { XML, YAML } from "bun";
+
+const filePath = process.argv[2];
+const indent = Number.parseInt(process.argv[3] ?? "2", 10);
+const shouldSort = process.argv[4] === "1";
+const root = process.argv[5] ?? "";
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      sorted[key] = sortValue(record[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+let raw: string;
+try {
+  raw = readFileSync(filePath, "utf8");
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`io error: ${message}`);
+  process.exit(2);
+}
+
+let parsed: unknown;
+try {
+  parsed = YAML.parse(raw);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`invalid yaml: ${message}`);
+  process.exit(1);
+}
+
+const prepared = shouldSort ? sortValue(parsed) : parsed;
+
+// With -r, the whole input is wrapped under the named root: an XML document
+// has exactly one root element, so a multi-key object (or a bare scalar) is
+// only representable once it lives under a single key. An array still fails
+// loudly — one XML document has one root, and documents do not share it.
+const wrapped = root !== "" ? { [root]: prepared } : prepared;
+
+try {
+  const xmlOut = XML.stringify(wrapped, null, indent);
+  if (xmlOut === undefined) {
+    console.error("xml stringify error: value cannot be represented as XML");
+    process.exit(2);
+  }
+  process.stdout.write(xmlOut.endsWith("\n") ? xmlOut : `${xmlOut}\n`);
+  process.exit(0);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`xml stringify error: ${message}`);
+  process.exit(2);
+}
+EOF
+
+if [ "$target" = "-" ]; then
+  rm -f "$tmp_file"
+fi
