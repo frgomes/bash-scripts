@@ -268,12 +268,36 @@ if command -v bun >/dev/null 2>&1; then
   if [[ "$(printf 'a: 1\nb: 2\n' | yaml2xml -r root | head -n 1)" == "<root>" ]] &&
      [[ "$(printf '{"a":1,"b":2}' | json2xml -r wrap | head -n 1)" == "<wrap>" ]] &&
      ! printf -- 'x: 1\n---\ny: 2\n' | yaml2xml -r docs >/dev/null 2>&1; then
-    ok T7.4 "yaml2xml/json2xml -r wrap multi-key input under a single root; arrays still rc 2"
+    ok T7.4 "yaml2xml/json2xml -r wrap multi-key input under a single root; arrays still fail"
   else
     bad T7.4 "-r wrap contract broken"
   fi
 else
   meh T7.4 "bun not on PATH — the xml converters need it"
+fi
+
+if command -v bun >/dev/null 2>&1; then
+  d="$(mktemp -d)"
+  printf '{"a":1}' >"$d/one.json"
+  printf '{"b":2}' >"$d/two.json"
+  printf '<a>1</a>' >"$d/one.xml"
+  printf '<b>2</b>' >"$d/two.xml"
+  if [[ "$(json2yaml "$d/one.json" "$d/two.json" | yaml2json | tr -d '[:space:]')" == '[{"a":1},{"b":2}]' ]] &&
+     [[ "$(xml2yaml "$d/one.xml" "$d/two.xml" | tr '\n' '|')" == '{a: "1"}|---|{b: "2"}|' ]] &&
+     ! lower "$d/one.json" "$d/two.json" >/dev/null 2>&1 &&
+     ! xml2json "$d/one.xml" "$d/two.xml" >/dev/null 2>&1 &&
+     ! capitalize "$d/one.json" "$d/two.json" >/dev/null 2>&1 &&
+     [[ "$(yaml2json -h >/dev/null; echo $?)" == "0" ]] &&
+     [[ "$(yaml2json --help)" == "Usage: yaml2json [-h] [-i spaces] [file | -]" ]] &&
+     { rm -rf "$d/tmp"; mkdir -p "$d/tmp"; TMPDIR="$d/tmp" sh -c 'printf "a: [\n" | yaml2json >/dev/null 2>&1';
+       [ -z "$(find "$d/tmp" -maxdepth 1 -name 'yaml2json.*')" ]; }; then
+    ok T7.5 "json2yaml/xml2yaml multi-input separated by --- and round-tripping; other converters single-input; yaml2json -h/--help rc 0 and tmp cleanup on error"
+  else
+    bad T7.5 "multi-input / yaml2json contract broken"
+  fi
+  rm -rf "$d"
+else
+  meh T7.5 "bun not on PATH — the converters need it"
 fi
 
 echo "== T8 aim 8 — global history shared across Bash sessions =="

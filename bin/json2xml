@@ -1,108 +1,189 @@
-#!/usr/bin/env bash
-set -eu
-
-usage() {
-  printf 'Usage: %s [-i spaces] [-r root] [file.json | -]\n' "${0##*/}" >&2
-  exit 2
-}
-
-if ! command -v bun >/dev/null 2>&1; then
-  printf 'error: bun not found in PATH\n' >&2
-  exit 2
-fi
-
-indent="2"
-root=""
-has_root="0"
-while getopts ":i:r:" opt; do
-  case "$opt" in
-    i) indent="$OPTARG" ;;
-    r) root="$OPTARG"; has_root="1" ;;
-    *) usage ;;
-  esac
-done
-shift "$((OPTIND - 1))"
-
-if [ "$#" -gt 1 ]; then
-  usage
-fi
-
-case "$indent" in
-  ''|*[!0-9]*)
-    printf 'error: indent must be a non-negative integer\n' >&2
-    exit 2
-    ;;
-esac
-
-if [ "$has_root" = 1 ] && [ -z "$root" ]; then
-  printf 'error: root must not be empty\n' >&2
-  exit 2
-fi
-
-target="${1:--}"
-tmp_file=""
-cleanup() {
-  if [ -n "$tmp_file" ] && [ -f "$tmp_file" ]; then
-    rm -f "$tmp_file"
-  fi
-}
-trap cleanup EXIT INT TERM
-
-if [ "$target" = "-" ]; then
-  tmp_file="$(mktemp "${TMPDIR:-/tmp}/json2xml.XXXXXX")"
-  cat >"$tmp_file"
-  input_file="$tmp_file"
-else
-  if [ ! -f "$target" ]; then
-    printf 'error: file not found: %s\n' "$target" >&2
-    exit 2
-  fi
-  input_file="$target"
-fi
-
-bun - "$input_file" "$indent" "$root" <<'EOF'
-import { readFileSync } from "node:fs";
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
 import { XML } from "bun";
 
-const filePath = process.argv[2];
-const indent = Number.parseInt(process.argv[3] ?? "2", 10);
-const root = process.argv[4] ?? "";
-
-let raw: string;
-try {
-  raw = readFileSync(filePath, "utf8");
-} catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error(`io error: ${message}`);
-  process.exit(2);
+interface Options {
+  rootTag: string | null;
+  indent: number;
+  inputs: string[];
 }
 
-let parsed: unknown;
-try {
-  parsed = JSON.parse(raw);
-} catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error(`invalid json: ${message}`);
-  process.exit(1);
-}
-
-// With -r, the whole input is wrapped under the named root: an XML document
-// has exactly one root element, so a multi-key object (or a bare scalar) is
-// only representable once it lives under a single key. An array still fails
-// loudly — one XML document has one root, and documents do not share it.
-const wrapped = root !== "" ? { [root]: parsed } : parsed;
-
-try {
-  const xmlOut = XML.stringify(wrapped, null, indent);
-  if (xmlOut === undefined) {
-    console.error("xml stringify error: value cannot be represented as XML");
-    process.exit(2);
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: json2xml [-r <root>] [-i <spaces>] [-h] [file | -]\n" +
+    "  -r <root>    Wrap each input under a single XML root element\n" +
+    "  -i <spaces>  XML indentation spaces (default: 2, max: 10)\n" +
+    "  -h           Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
   }
-  process.stdout.write(xmlOut.endsWith("\n") ? xmlOut : `${xmlOut}\n`);
-  process.exit(0);
-} catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error(`xml stringify error: ${message}`);
-  process.exit(2);
 }
-EOF
+
+function isValidXmlName(name: string): boolean {
+  // Basic XML Name check (ASCII-safe fast guard; XML.stringify performs final validation)
+  return /^[A-Za-z_:][A-Za-z0-9._:-]*$/.test(name);
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let rootTag: string | null = null;
+  let indent = 2;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-r" || arg === "--root") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("json2xml: option -r requires an argument");
+        return { exit: 2 };
+      }
+      rootTag = next;
+      continue;
+    }
+
+    if (arg.startsWith("--root=")) {
+      rootTag = arg.slice("--root=".length);
+      if (!rootTag) {
+        console.error("json2xml: option --root requires a non-empty argument");
+        return { exit: 2 };
+      }
+      continue;
+    }
+
+    if (arg === "-i" || arg === "--indent") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("json2xml: option -i requires an argument");
+        return { exit: 2 };
+      }
+      const parsed = Number.parseInt(next, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== next) {
+        console.error("json2xml: -i must be an integer between 0 and 10");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("-r") && arg.length > 2) {
+      rootTag = arg.slice(2);
+      continue;
+    }
+
+    if (arg.startsWith("-i") && arg.length > 2) {
+      const val = arg.slice(2);
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== val) {
+        console.error("json2xml: -i must be an integer between 0 and 10");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    console.error(`json2xml: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  if (rootTag !== null && !isValidXmlName(rootTag)) {
+    console.error(`json2xml: invalid XML root element name: ${rootTag}`);
+    return { exit: 2 };
+  }
+
+  if (inputs.length > 1) {
+    console.error("json2xml: expected at most one input");
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    rootTag,
+    indent,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { rootTag, indent, inputs } = parsedArgs;
+let exitCode = 0;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`json2xml: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`json2xml: ${source}: invalid JSON: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  const payload = rootTag !== null ? { [rootTag]: value } : value;
+
+  try {
+    const xmlOut = XML.stringify(payload, null, indent);
+    if (xmlOut === undefined) {
+      console.error(`json2xml: ${source}: value cannot be represented as XML`);
+      exitCode = Math.max(exitCode, 1);
+      continue;
+    }
+    process.stdout.write(xmlOut.endsWith("\n") ? xmlOut : `${xmlOut}\n`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`json2xml: ${source}: XML serialization error: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

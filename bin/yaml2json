@@ -1,9 +1,99 @@
-#!/bin/bash -eu
+#!/usr/bin/env sh
+set -eu
 
-function __yaml2json() {
-  command -v python3 >/dev/null 2>&1 || apt+ install python3-minimal
-  pip3 -qq --disable-pip-version-check install PyYAML > /dev/null 2>&1
-  python3 -c 'import sys, yaml, json; print(json.dumps(yaml.load(sys.stdin.read(),Loader=yaml.FullLoader), sort_keys=False))'
+usage() {
+  printf 'Usage: %s [-h] [-i spaces] [file | -]\n' "${0##*/}" >&2
+  exit 2
 }
 
-__yaml2json $*
+if ! command -v bun >/dev/null 2>&1; then
+  printf 'error: bun not found in PATH\n' >&2
+  exit 2
+fi
+
+indent="2"
+for arg in "$@"; do
+  if [ "$arg" = "--help" ]; then
+    printf 'Usage: %s [-h] [-i spaces] [file | -]\n' "${0##*/}"
+    exit 0
+  fi
+done
+while getopts ":hi:" opt; do
+  case "$opt" in
+    h) printf 'Usage: %s [-h] [-i spaces] [file | -]\n' "${0##*/}"; exit 0 ;;
+    i) indent="$OPTARG" ;;
+    *) usage ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+if [ "$#" -gt 1 ]; then
+  usage
+fi
+
+case "$indent" in
+  ''|*[!0-9]*)
+    printf 'error: indent must be a non-negative integer\n' >&2
+    exit 2
+    ;;
+esac
+
+target="${1:--}"
+tmp_file=""
+
+if [ "$target" = "-" ]; then
+  tmp_dir="${TMPDIR:-/tmp}"
+  tmp_file="$(mktemp "${tmp_dir}/yaml2json.XXXXXX")" || {
+    printf 'error: cannot create temporary file in %s\n' "$tmp_dir" >&2
+    exit 2
+  }
+  trap 'rm -f "$tmp_file"' EXIT
+  cat >"$tmp_file"
+  input_file="$tmp_file"
+else
+  if [ ! -f "$target" ]; then
+    printf 'error: file not found: %s\n' "$target" >&2
+    exit 2
+  fi
+  input_file="$target"
+fi
+
+bun - "$input_file" "$indent" <<'EOF'
+import { readFileSync } from "node:fs";
+import { YAML } from "bun";
+
+const filePath = process.argv[2];
+const indent = Number.parseInt(process.argv[3] ?? "2", 10);
+
+let raw: string;
+try {
+  raw = readFileSync(filePath, "utf8");
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`io error: ${message}`);
+  process.exit(2);
+}
+
+let parsed: unknown;
+try {
+  parsed = YAML.parse(raw);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`invalid yaml: ${message}`);
+  process.exit(1);
+}
+
+try {
+  const jsonOut = JSON.stringify(parsed, null, indent);
+  if (jsonOut === undefined) {
+    console.error("json stringify error: value cannot be represented as JSON");
+    process.exit(2);
+  }
+  process.stdout.write(`${jsonOut}\n`);
+  process.exit(0);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`json stringify error: ${message}`);
+  process.exit(2);
+}
+EOF

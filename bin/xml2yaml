@@ -1,0 +1,248 @@
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
+import { XML, YAML } from "bun";
+
+interface Options {
+  unwrap: boolean;
+  rootTag: string | null;
+  compact: boolean;
+  sortKeys: boolean;
+  inputs: string[];
+}
+
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: xml2yaml [-u] [-r <root>] [-C] [-s] [-h] [file ... | -]\n" +
+    "  -u, --unwrap       De-encapsulate the single XML root into YAML documents\n" +
+    "  -r, --root <name>  Target a specific root element to unwrap (implies -u)\n" +
+    "  -C, --no-compact   Use non-compact XML.parse output\n" +
+    "  -s, --sort-keys    Recursively sort object keys before YAML output\n" +
+    "  -h, --help         Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let unwrap = false;
+  let rootTag: string | null = null;
+  let compact = true;
+  let sortKeys = false;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-u" || arg === "--unwrap") {
+      unwrap = true;
+      continue;
+    }
+
+    if (arg === "-C" || arg === "--no-compact") {
+      compact = false;
+      continue;
+    }
+
+    if (arg === "-s" || arg === "--sort-keys") {
+      sortKeys = true;
+      continue;
+    }
+
+    if (arg === "-r" || arg === "--root") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("xml2yaml: option -r requires an argument");
+        return { exit: 2 };
+      }
+      rootTag = next;
+      unwrap = true;
+      continue;
+    }
+
+    if (arg.startsWith("--root=")) {
+      rootTag = arg.slice("--root=".length);
+      if (!rootTag) {
+        console.error("xml2yaml: option --root requires a non-empty argument");
+        return { exit: 2 };
+      }
+      unwrap = true;
+      continue;
+    }
+
+    if (arg.startsWith("-r") && arg.length > 2) {
+      rootTag = arg.slice(2);
+      unwrap = true;
+      continue;
+    }
+
+    console.error(`xml2yaml: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    unwrap,
+    rootTag,
+    compact,
+    sortKeys,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      sorted[key] = sortValue(record[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function extractDocuments(parsed: unknown, unwrap: boolean, rootTag: string | null): unknown[] {
+  if (!unwrap) {
+    return [parsed];
+  }
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return [parsed];
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const keys = Object.keys(record);
+
+  let targetKey: string | null = rootTag;
+  if (targetKey === null) {
+    if (keys.length !== 1) {
+      throw new Error(`expected a single XML root to unwrap, found ${keys.length}`);
+    }
+    targetKey = keys[0]!;
+  } else if (!(targetKey in record)) {
+    throw new Error(`root element <${targetKey}> not found in parsed XML`);
+  }
+
+  const inner = record[targetKey];
+  if (Array.isArray(inner)) {
+    return inner.map((item) =>
+      item !== null && typeof item === "object" && !Array.isArray(item)
+        ? item
+        : { [targetKey!]: item },
+    );
+  }
+
+  if (inner !== null && typeof inner === "object") {
+    const innerRecord = inner as Record<string, unknown>;
+    const innerKeys = Object.keys(innerRecord);
+    if (innerKeys.length > 0) {
+      return innerKeys.map((k) => ({ [k]: innerRecord[k] }));
+    }
+  }
+
+  return [inner];
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { unwrap, rootTag, compact, sortKeys, inputs } = parsedArgs;
+let exitCode = 0;
+let emittedAnyDoc = false;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2yaml: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = XML.parse(raw, { compact });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2yaml: ${source}: invalid XML: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  let docs: unknown[];
+  try {
+    docs = extractDocuments(parsed, unwrap, rootTag);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2yaml: ${source}: unwrap error: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  for (const doc of docs) {
+    const prepared = sortKeys ? sortValue(doc) : doc;
+    try {
+      const yamlOut = YAML.stringify(prepared);
+      if (yamlOut === undefined) {
+        console.error(`xml2yaml: ${source}: value cannot be represented as YAML`);
+        exitCode = Math.max(exitCode, 1);
+        continue;
+      }
+      const normalized = yamlOut.endsWith("\n") ? yamlOut : `${yamlOut}\n`;
+      if (emittedAnyDoc) {
+        process.stdout.write(`---\n${normalized}`);
+      } else {
+        process.stdout.write(normalized);
+      }
+      emittedAnyDoc = true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`xml2yaml: ${source}: YAML serialization error: ${message}`);
+      exitCode = Math.max(exitCode, 1);
+    }
+  }
+}
+
+process.exit(exitCode);

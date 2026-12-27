@@ -1,8 +1,134 @@
-#!/bin/bash -eu
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
 
-function __lower() {
-  command -v tr >/dev/null 2>&1 || apt+ install coreutils
-  tr '[:upper:]' '[:lower:]' $*
+interface Options {
+  locale: string | null;
+  inputs: string[];
 }
 
-__lower $*
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: lower [-l <locale>] [-h] [file | -]\n" +
+    "  -l, --locale <tag>  Use BCP 47 locale for toLocaleLowerCase (e.g. tr, en-US, pt-BR)\n" +
+    "  -h, --help          Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let locale: string | null = null;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-l" || arg === "--locale") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("lower: option -l requires an argument");
+        return { exit: 2 };
+      }
+      locale = next;
+      continue;
+    }
+
+    if (arg.startsWith("--locale=")) {
+      locale = arg.slice("--locale=".length);
+      if (!locale) {
+        console.error("lower: option --locale requires a non-empty argument");
+        return { exit: 2 };
+      }
+      continue;
+    }
+
+    if (arg.startsWith("-l") && arg.length > 2) {
+      locale = arg.slice(2);
+      continue;
+    }
+
+    console.error(`lower: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  if (inputs.length > 1) {
+    console.error("lower: expected at most one input");
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    locale,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function toLower(text: string, locale: string | null): string {
+  return locale !== null ? text.toLocaleLowerCase(locale) : text.toLowerCase();
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { locale, inputs } = parsedArgs;
+let exitCode = 0;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`lower: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  try {
+    process.stdout.write(toLower(raw, locale));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`lower: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

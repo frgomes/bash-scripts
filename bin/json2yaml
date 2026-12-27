@@ -1,9 +1,74 @@
-#!/bin/bash -eu
+#!/usr/bin/env bun
+import { readFileSync } from "node:fs";
+import { YAML } from "bun";
 
-function __json2yaml() {
-  command -v python3 >/dev/null 2>&1 || apt+ install python3-minimal
-  pip3 -qq --disable-pip-version-check install PyYAML > /dev/null 2>&1
-  python3 -c 'import sys, yaml, json; print(yaml.dump(json.loads(sys.stdin.read()), default_flow_style=False, sort_keys=False))'
+function readStdinSync(): string {
+  // Read all bytes from stdin using Bun's built-in stream/file APIs via a synchronous helper
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  // Bun.readableStreamToArrayBuffer isn't sync, so use node:fs fd 0 for true POSIX streaming
+  const { readSync } = require("node:fs") as typeof import("node:fs");
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.slice(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
-__json2yaml $*
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+const args = process.argv.slice(2);
+const inputs = args.length === 0 ? ["-"] : args;
+
+let exitCode = 0;
+let emittedAnyDoc = false;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`json2yaml: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`json2yaml: ${source}: invalid JSON: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  try {
+    const yamlOut = YAML.stringify(parsed);
+    if (yamlOut === undefined) {
+      console.error(`json2yaml: ${source}: value cannot be represented as YAML`);
+      exitCode = Math.max(exitCode, 1);
+      continue;
+    }
+    const normalized = yamlOut.endsWith("\n") ? yamlOut : `${yamlOut}\n`;
+    if (emittedAnyDoc) {
+      process.stdout.write(`---\n${normalized}`);
+    } else {
+      process.stdout.write(normalized);
+    }
+    emittedAnyDoc = true;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`json2yaml: ${source}: YAML serialization error: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

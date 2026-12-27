@@ -1,8 +1,208 @@
-#!/bin/bash -eu
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
 
-function __capitalize() {
-  command -v sed >/dev/null 2>&1 || apt+ install sed
-  sed -E 's/[^ \t]*/\u&/g' $*
+interface Options {
+  words: boolean;
+  strict: boolean;
+  locale: string | null;
+  inputs: string[];
 }
 
-__capitalize $*
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: capitalize [-w] [-s] [-l <locale>] [-h] [file | -]\n" +
+    "  -w, --words         Capitalize every word instead of only the first character\n" +
+    "  -s, --strict        Lowercase remaining letters of capitalized tokens\n" +
+    "  -l, --locale <tag>  Use BCP 47 locale for casing (e.g. tr, en-US, pt-BR)\n" +
+    "  -h, --help          Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let words = false;
+  let strict = false;
+  let locale: string | null = null;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-w" || arg === "--words") {
+      words = true;
+      continue;
+    }
+
+    if (arg === "-s" || arg === "--strict") {
+      strict = true;
+      continue;
+    }
+
+    if (arg === "-l" || arg === "--locale") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("capitalize: option -l requires an argument");
+        return { exit: 2 };
+      }
+      locale = next;
+      continue;
+    }
+
+    if (arg.startsWith("--locale=")) {
+      locale = arg.slice("--locale=".length);
+      if (!locale) {
+        console.error("capitalize: option --locale requires a non-empty argument");
+        return { exit: 2 };
+      }
+      continue;
+    }
+
+    if (arg.startsWith("-l") && arg.length > 2) {
+      locale = arg.slice(2);
+      continue;
+    }
+
+    if (arg.startsWith("-") && arg.length > 2 && !arg.startsWith("--")) {
+      for (let j = 1; j < arg.length; j++) {
+        const flag = arg[j]!;
+        if (flag === "w") {
+          words = true;
+        } else if (flag === "s") {
+          strict = true;
+        } else if (flag === "h") {
+          printUsage("stdout");
+          return { exit: 0 };
+        } else {
+          console.error(`capitalize: unknown option: -${flag}`);
+          printUsage("stderr");
+          return { exit: 2 };
+        }
+      }
+      continue;
+    }
+
+    console.error(`capitalize: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  if (inputs.length > 1) {
+    console.error("capitalize: expected at most one input");
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    words,
+    strict,
+    locale,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function toLowerCase(text: string, locale: string | null): string {
+  return locale !== null ? text.toLocaleLowerCase(locale) : text.toLowerCase();
+}
+
+function toUpperCase(text: string, locale: string | null): string {
+  return locale !== null ? text.toLocaleUpperCase(locale) : text.toUpperCase();
+}
+
+function capitalizeToken(token: string, strict: boolean, locale: string | null): string {
+  if (token.length === 0) {
+    return "";
+  }
+  const chars = [...token];
+  const first = toUpperCase(chars[0]!, locale);
+  const rest = chars.slice(1).join("");
+  return `${first}${strict ? toLowerCase(rest, locale) : rest}`;
+}
+
+function capitalizeText(
+  text: string,
+  options: Pick<Options, "words" | "strict" | "locale">,
+): string {
+  const { words, strict, locale } = options;
+
+  if (!words) {
+    const match = /[\p{L}\p{Nd}]/u.exec(text);
+    if (!match || match.index === undefined) {
+      return strict ? toLowerCase(text, locale) : text;
+    }
+    const idx = match.index;
+    const prefix = text.slice(0, idx);
+    const ch = text[idx]!;
+    const suffix = text.slice(idx + ch.length);
+    return `${strict ? toLowerCase(prefix, locale) : prefix}${toUpperCase(ch, locale)}${strict ? toLowerCase(suffix, locale) : suffix}`;
+  }
+
+  return text.replace(/[\p{L}\p{Nd}]+(?:['][\p{L}\p{Nd}]+)*/gu, (token) =>
+    capitalizeToken(token, strict, locale),
+  );
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { words, strict, locale, inputs } = parsedArgs;
+let exitCode = 0;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`capitalize: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  try {
+    process.stdout.write(capitalizeText(raw, { words, strict, locale }));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`capitalize: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

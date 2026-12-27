@@ -1,9 +1,293 @@
-#!/bin/bash -eu
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
+import { XML } from "bun";
 
-function __xml2json() {
-  command -v python3 >/dev/null 2>&1 || apt+ install python3-minimal
-  pip3 -qq --disable-pip-version-check install xmltodict > /dev/null 2>&1
-  python3 -c 'import xmltodict, sys, json; json.dump(xmltodict.parse(sys.stdin.read(), process_namespaces=True), sys.stdout, indent=4);'
+interface Options {
+  unwrap: boolean;
+  rootTag: string | null;
+  compact: boolean;
+  indent: number;
+  sortKeys: boolean;
+  inputs: string[];
 }
 
-__xml2json $*
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: xml2json [-u] [-r <root>] [-i <spaces>] [-C] [-s] [-h] [file | -]\n" +
+    "  -u, --unwrap       De-encapsulate the single XML root into JSON entries\n" +
+    "  -r, --root <name>  Target a specific root element to unwrap (implies -u)\n" +
+    "  -i, --indent <n>   JSON indentation spaces (default: 2)\n" +
+    "  -C, --no-compact   Use non-compact XML.parse output\n" +
+    "  -s, --sort-keys    Recursively sort object keys before JSON output\n" +
+    "  -h, --help         Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let unwrap = false;
+  let rootTag: string | null = null;
+  let compact = true;
+  let indent = 2;
+  let sortKeys = false;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-u" || arg === "--unwrap") {
+      unwrap = true;
+      continue;
+    }
+
+    if (arg === "-C" || arg === "--no-compact") {
+      compact = false;
+      continue;
+    }
+
+    if (arg === "-s" || arg === "--sort-keys") {
+      sortKeys = true;
+      continue;
+    }
+
+    if (arg === "-r" || arg === "--root") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("xml2json: option -r requires an argument");
+        return { exit: 2 };
+      }
+      rootTag = next;
+      unwrap = true;
+      continue;
+    }
+
+    if (arg.startsWith("--root=")) {
+      rootTag = arg.slice("--root=".length);
+      if (!rootTag) {
+        console.error("xml2json: option --root requires a non-empty argument");
+        return { exit: 2 };
+      }
+      unwrap = true;
+      continue;
+    }
+
+    if (arg.startsWith("-r") && arg.length > 2) {
+      rootTag = arg.slice(2);
+      unwrap = true;
+      continue;
+    }
+
+    if (arg === "-i" || arg === "--indent") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("xml2json: option -i requires an argument");
+        return { exit: 2 };
+      }
+      const parsed = Number.parseInt(next, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || String(parsed) !== next) {
+        console.error("xml2json: -i must be a non-negative integer");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("--indent=")) {
+      const val = arg.slice("--indent=".length);
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || String(parsed) !== val) {
+        console.error("xml2json: --indent must be a non-negative integer");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("-i") && arg.length > 2) {
+      const val = arg.slice(2);
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || String(parsed) !== val) {
+        console.error("xml2json: -i must be a non-negative integer");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    console.error(`xml2json: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  if (inputs.length > 1) {
+    console.error("xml2json: expected at most one input");
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    unwrap,
+    rootTag,
+    compact,
+    indent,
+    sortKeys,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      sorted[key] = sortValue(record[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function extractEntries(parsed: unknown, unwrap: boolean, rootTag: string | null): unknown[] {
+  if (!unwrap) {
+    return [parsed];
+  }
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return [parsed];
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const keys = Object.keys(record);
+
+  let targetKey: string | null = rootTag;
+  if (targetKey === null) {
+    if (keys.length !== 1) {
+      throw new Error(`expected a single XML root to unwrap, found ${keys.length}`);
+    }
+    targetKey = keys[0]!;
+  } else if (!(targetKey in record)) {
+    throw new Error(`root element <${targetKey}> not found in parsed XML`);
+  }
+
+  const inner = record[targetKey];
+  if (Array.isArray(inner)) {
+    return inner.map((item) =>
+      item !== null && typeof item === "object" && !Array.isArray(item)
+        ? item
+        : { [targetKey!]: item },
+    );
+  }
+
+  if (inner !== null && typeof inner === "object") {
+    const innerRecord = inner as Record<string, unknown>;
+    const innerKeys = Object.keys(innerRecord);
+    if (innerKeys.length > 0) {
+      return innerKeys.map((k) => ({ [k]: innerRecord[k] }));
+    }
+  }
+
+  return [inner];
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { unwrap, rootTag, compact, indent, sortKeys, inputs } = parsedArgs;
+let exitCode = 0;
+const collected: unknown[] = [];
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2json: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = XML.parse(raw, { compact });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2json: ${source}: invalid XML: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  let entries: unknown[];
+  try {
+    entries = extractEntries(parsed, unwrap, rootTag);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2json: ${source}: unwrap error: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  for (const entry of entries) {
+    collected.push(sortKeys ? sortValue(entry) : entry);
+  }
+}
+
+if (collected.length > 0) {
+  const outputValue = unwrap ? collected : collected.length === 1 ? collected[0] : collected;
+  try {
+    const jsonOut = JSON.stringify(outputValue, null, indent);
+    if (jsonOut === undefined) {
+      console.error("xml2json: value cannot be represented as JSON");
+      exitCode = Math.max(exitCode, 1);
+    } else {
+      process.stdout.write(`${jsonOut}\n`);
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`xml2json: JSON serialization error: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

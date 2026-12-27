@@ -1,8 +1,232 @@
-#!/bin/bash -eu
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
 
-function __camelCase() {
-  command -v sed >/dev/null 2>&1 || apt+ install sed
-  sed -E 's/[^ \t]*/\u&/g' | sed -E 's/[ \t]*//g' | sed -E 's/[^ \t]*/\l&/g' $*
+interface Options {
+  pascal: boolean;
+  lineMode: boolean;
+  locale: string | null;
+  inputs: string[];
 }
 
-__camelCase $*
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: camelCase [-p] [-L] [-l <locale>] [-h] [file | -]\n" +
+    "  -p, --pascal        Emit PascalCase (UpperCamelCase) instead of camelCase\n" +
+    "  -L, --line          Convert each line independently instead of the whole input\n" +
+    "  -l, --locale <tag>  Use BCP 47 locale for casing (e.g. tr, en-US, pt-BR)\n" +
+    "  -h, --help          Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let pascal = false;
+  let lineMode = false;
+  let locale: string | null = null;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-p" || arg === "--pascal") {
+      pascal = true;
+      continue;
+    }
+
+    if (arg === "-L" || arg === "--line") {
+      lineMode = true;
+      continue;
+    }
+
+    if (arg === "-l" || arg === "--locale") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("camelCase: option -l requires an argument");
+        return { exit: 2 };
+      }
+      locale = next;
+      continue;
+    }
+
+    if (arg.startsWith("--locale=")) {
+      locale = arg.slice("--locale=".length);
+      if (!locale) {
+        console.error("camelCase: option --locale requires a non-empty argument");
+        return { exit: 2 };
+      }
+      continue;
+    }
+
+    if (arg.startsWith("-l") && arg.length > 2) {
+      locale = arg.slice(2);
+      continue;
+    }
+
+    if (arg.startsWith("-") && arg.length > 2 && !arg.startsWith("--")) {
+      for (let j = 1; j < arg.length; j++) {
+        const flag = arg[j]!;
+        if (flag === "p") {
+          pascal = true;
+        } else if (flag === "L") {
+          lineMode = true;
+        } else if (flag === "h") {
+          printUsage("stdout");
+          return { exit: 0 };
+        } else {
+          console.error(`camelCase: unknown option: -${flag}`);
+          printUsage("stderr");
+          return { exit: 2 };
+        }
+      }
+      continue;
+    }
+
+    console.error(`camelCase: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  if (inputs.length > 1) {
+    console.error("camelCase: expected at most one input");
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    pascal,
+    lineMode,
+    locale,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function toLowerCase(text: string, locale: string | null): string {
+  return locale !== null ? text.toLocaleLowerCase(locale) : text.toLowerCase();
+}
+
+function toUpperCase(text: string, locale: string | null): string {
+  return locale !== null ? text.toLocaleUpperCase(locale) : text.toUpperCase();
+}
+
+function splitWords(segment: string): string[] {
+  // Normalize camelCase / PascalCase boundaries and acronyms, then split on non-alphanumerics
+  const expanded = segment
+    .replace(/([\p{Lu}]+)([\p{Lu}][\p{Ll}])/gu, "$1 $2")
+    .replace(/([\p{Ll}\p{Nd}])([\p{Lu}])/gu, "$1 $2")
+    .replace(/([\p{L}])([\p{Nd}])/gu, "$1 $2")
+    .replace(/([\p{Nd}])([\p{L}])/gu, "$1 $2");
+
+  return expanded
+    .split(/[^\p{L}\p{Nd}]+/u)
+    .filter((token) => token.length > 0);
+}
+
+function formatCamel(segment: string, pascal: boolean, locale: string | null): string {
+  const words = splitWords(segment);
+  if (words.length === 0) {
+    return "";
+  }
+
+  return words
+    .map((word, index) => {
+      const lower = toLowerCase(word, locale);
+      if (index === 0 && !pascal) {
+        return lower;
+      }
+      const first = lower.slice(0, 1);
+      const rest = lower.slice(1);
+      return `${toUpperCase(first, locale)}${rest}`;
+    })
+    .join("");
+}
+
+function toCamelCase(text: string, options: Pick<Options, "pascal" | "lineMode" | "locale">): string {
+  const { pascal, lineMode, locale } = options;
+
+  if (!lineMode) {
+    const out = formatCamel(text, pascal, locale);
+    return out.length > 0 ? `${out}\n` : "";
+  }
+
+  const lines = text.split("\n");
+  const hasTrailingNewline = text.endsWith("\n");
+  const effectiveLines = hasTrailingNewline ? lines.slice(0, -1) : lines;
+
+  const converted = effectiveLines.map((line) => {
+    const hadCr = line.endsWith("\r");
+    const core = hadCr ? line.slice(0, -1) : line;
+    const out = formatCamel(core, pascal, locale);
+    return hadCr ? `${out}\r` : out;
+  });
+
+  if (converted.length === 0) {
+    return "";
+  }
+  return `${converted.join("\n")}${hasTrailingNewline ? "\n" : ""}`;
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { pascal, lineMode, locale, inputs } = parsedArgs;
+let exitCode = 0;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`camelCase: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  try {
+    process.stdout.write(toCamelCase(raw, { pascal, lineMode, locale }));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`camelCase: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);
