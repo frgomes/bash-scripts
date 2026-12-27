@@ -1,16 +1,19 @@
 #!/bin/bash -eu
 
 function __dev_clean {
-  command -v find >/dev/null 2>&1 || apt+ install findutils
+  command -v fd >/dev/null 2>&1 || curl -sS https://webinstall.dev/fd | bash
   local args=$@
   cmd=${args:=xargs rm -r -f}
-  find . -type d \( -name target -o -name .bloop -o -name .bsp -o -name .metals \) | $cmd
-  find . -type d \( -name build -o -name dist -o -name .pytest_cache -o -name __pycache__ -o -name .mypy_cache -o -name .ruff_cache \) | $cmd
-  find . -type d \( -name node_modules \) | $cmd
-  find . -type f \( -name \~ -o -name '*~' -o -name '.*~' \) | $cmd
-  find . -type l \( -name \~ -o -name '*~' -o -name '.*~' \) | $cmd
-  find . -type f \( -name '.#*#' -o -name '#*#' \) | $cmd
-  find . -type l \( -name '.#*#' -o -name '#*#' \) | $cmd
+  # -u matches find's walk: git-ignored and hidden entries are cleaned
+  # too (node_modules and friends are usually ignored). The anchors make
+  # the basenames exact matches, the way find -name did.
+  fd -td -u -s '^(target|\.bloop|\.bsp|\.metals)$' | $cmd
+  fd -td -u -s '^(build|dist|\.pytest_cache|__pycache__|\.mypy_cache|\.ruff_cache)$' | $cmd
+  fd -td -u -s '^node_modules$' | $cmd
+  fd -tf -u -s '.*~$' | $cmd
+  fd -tl -u -s '.*~$' | $cmd
+  fd -tf -u -s '^(#.*#|\.#.*#)$' | $cmd
+  fd -tl -u -s '^(#.*#|\.#.*#)$' | $cmd
 }
 
 __dev_clean $*

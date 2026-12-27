@@ -71,24 +71,26 @@ __backup_files() {
         return
     fi
 
-    find "$resolved_path" \
-        \( \
-            -type d \
-            \( \
-                -name '.idea'        -o \
-                -name '.hg'          -o \
-                -name '.git'         -o \
-                -name '.lib'         -o \
-                -name '.venv'        -o \
-                -name 'node_modules' -o \
-                -name 'target'       -o \
-                -name 'dist' \
-            \) \
-            -prune \
-        \) \
-        -o -type f -printf '%P\0' |
-    while IFS= read -r -d '' relative_path; do
-        printf '%s\0' "${resolved_path#/}/${relative_path}"
+    # -u matches find's walk: ignored and hidden entries are included.
+    # The exclusions match basenames exactly, the way find -name did;
+    # unlike find's directory-only prune, an excluded name also removes
+    # files carrying that name.
+    fd \
+        --absolute-path \
+        --print0 \
+        --type file \
+        --unrestricted \
+        --exclude .idea \
+        --exclude .hg \
+        --exclude .git \
+        --exclude .lib \
+        --exclude .venv \
+        --exclude node_modules \
+        --exclude target \
+        --exclude dist \
+        . "$resolved_path" |
+    while IFS= read -r -d '' absolute_path; do
+        printf '%s\0' "${absolute_path#/}"
     done
 }
 
@@ -110,12 +112,29 @@ __backup_create_tar() {
     local compression="$1"
     local archive="$2"
     local file_list="$3"
+
+    # The gz branch pipes through crabz rather than using tar's
+    # --use-compress-program: webi installs crabz under ~/.local/bin,
+    # and tar's AppArmor profile on openSUSE denies compress-program
+    # children outside /usr. Running crabz from this shell instead of
+    # from tar's child works on every system.
+    if [[ "$compression" == "gz" ]]; then
+        tar \
+            --create \
+            --preserve-permissions \
+            --directory=/ \
+            --null \
+            --verbatim-files-from \
+            --files-from="$file_list" |
+            crabz -o "$archive"
+        return
+    fi
+
     local algorithm=gzip
 
     case "$compression" in
         bz2) algorithm="bzip2";;
         xz) algorithm="xz";;
-        *) algorithm="gzip";;
     esac
 
     tar \
@@ -310,14 +329,14 @@ backup() {
         fi
     done
 
-    command -v find     >/dev/null 2>&1 || apt+ install findutils
+    command -v fd       >/dev/null 2>&1 || curl -sS https://webinstall.dev/fd | bash
     command -v readlink >/dev/null 2>&1 || apt+ install coreutils
     command -v mktemp   >/dev/null 2>&1 || apt+ install coreutils
 
     case "$compression" in
         gz)
-            command -v tar  >/dev/null 2>&1 || apt+ install tar
-            command -v gzip >/dev/null 2>&1 || apt+ install gzip
+            command -v tar   >/dev/null 2>&1 || apt+ install tar
+            command -v crabz >/dev/null 2>&1 || curl -sS https://webinstall.dev/crabz | bash
             ;;
         bz2)
             command -v tar   >/dev/null 2>&1 || apt+ install tar
@@ -325,7 +344,7 @@ backup() {
             ;;
         xz)
             command -v tar >/dev/null 2>&1 || apt+ install tar
-            command -v xz  >/dev/null 2>&1 || apt+ install xz
+            command -v xz  >/dev/null 2>&1 || curl -sS https://webinstall.dev/xz | bash
             ;;
         zip)
             command -v zip >/dev/null 2>&1 || apt+ install zip
