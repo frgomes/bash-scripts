@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -eu
+
+usage() {
+  printf 'Usage: %s [file.xml | -]\n' "${0##*/}" >&2
+  exit 2
+}
+
+if ! command -v bun >/dev/null 2>&1; then
+  printf 'error: bun not found in PATH\n' >&2
+  exit 2
+fi
+
+if [ "$#" -gt 1 ]; then
+  usage
+fi
+
+target="${1:--}"
+tmp_file=""
+
+if [ "$target" = "-" ]; then
+  tmp_file="$(mktemp "${TMPDIR:-/tmp}/xml-validate.XXXXXX")"
+  cat >"$tmp_file"
+  input_file="$tmp_file"
+else
+  if [ ! -f "$target" ]; then
+    printf 'error: file not found: %s\n' "$target" >&2
+    exit 2
+  fi
+  input_file="$target"
+fi
+
+bun - "$input_file" <<'EOF'
+import { readFileSync } from "node:fs";
+import { XML } from "bun";
+
+const filePath = process.argv[2];
+let raw: string;
+
+try {
+  raw = readFileSync(filePath, "utf8");
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`io error: ${message}`);
+  process.exit(2);
+}
+
+try {
+  const parsed = XML.parse(raw) as Record<string, unknown>;
+  const keys = Object.keys(parsed);
+  const root = keys[0] ?? "unknown";
+  console.log(`valid xml (root: ${root})`);
+  process.exit(0);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`invalid xml: ${message}`);
+  process.exit(1);
+}
+EOF
+
+if [ "$target" = "-" ]; then
+  rm -f "$tmp_file"
+fi

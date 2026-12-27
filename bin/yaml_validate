@@ -1,9 +1,60 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -eu
 
-function __yaml_validate() {
-  command -v python3 >/dev/null 2>&1 || apt+ install python3-minimal
-  pip3 -qq --disable-pip-version-check install PyYAML > /dev/null 2>&1
-  python3 -c 'import sys, yaml, json; yaml.safe_load(sys.stdin.read())'
+usage() {
+  printf 'Usage: %s [file.yaml | file.yml | -]\n' "${0##*/}" >&2
+  exit 2
 }
 
-__yaml_validate $*
+if ! command -v bun >/dev/null 2>&1; then
+  printf 'error: bun not found in PATH\n' >&2
+  exit 2
+fi
+
+if [ "$#" -gt 1 ]; then
+  usage
+fi
+
+target="${1:--}"
+tmp_file=""
+
+if [ "$target" = "-" ]; then
+  tmp_file="$(mktemp "${TMPDIR:-/tmp}/yaml-validate.XXXXXX")"
+  cat >"$tmp_file"
+  input_file="$tmp_file"
+else
+  if [ ! -f "$target" ]; then
+    printf 'error: file not found: %s\n' "$target" >&2
+    exit 2
+  fi
+  input_file="$target"
+fi
+
+bun - "$input_file" <<'EOF'
+import { readFileSync } from "node:fs";
+import { YAML } from "bun";
+
+const filePath = process.argv[2];
+let raw: string;
+
+try {
+  raw = readFileSync(filePath, "utf8");
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`io error: ${message}`);
+  process.exit(2);
+}
+
+try {
+  const parsed: unknown = YAML.parse(raw);
+  process.exit(0);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`invalid yaml: ${message}`);
+  process.exit(1);
+}
+EOF
+
+if [ "$target" = "-" ]; then
+   rm -f "$tmp_file"
+fi
