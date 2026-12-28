@@ -54,7 +54,7 @@ function __appman_install {
     return 0
   else
     ## This code below is fragile and far from ideal, but it should create `~/.local/bin/appman`.
-    [[ -d "${HOME}/.local/bin" ]] | mkdir -p "${HOME}/.local/bin"
+    [[ -d "${HOME}/.local/bin" ]] || mkdir -p "${HOME}/.local/bin"
     tmp=$(mktemp) && echo "download: ${tmp}" && curl -fsSL -o "$tmp" https://raw.githubusercontent.com/ivan-hc/AM/main/AM-INSTALLER && chmod u+x "$tmp" && ( echo '2' | "$tmp" ) && rm -f "$tmp"
   fi
 }
