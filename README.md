@@ -2,30 +2,30 @@ This is a bunch of shell scripts containing useful functions aiming to deliver i
 
 > Audience: Linux users in general, BSD users aspirational, particularly aiming to software developers.
 
-> WARNING: This toolbox is under heavy development. Expect that things change.
+> WARNING: This toolbox is under development. Expect that things change.
 
 
-## Vision and Mission
+## Vision
 
-[bash-scripts](https://github.com/frgomes/bash-scripts) is an opinionated toolbox which thrives to be convenient for power users and software developers:
+1. No privileged `root` access allowed;
 
-1. No privileged `root` access allowed, hence, no `docker` allowed or required;
+2. Requires only packages `bash`, `coreutils` and `diffutils` from your Linux distribution;
 
-2. Requires only packages `bash`, `coreutils` and `diffutils`, which are pretty reasonable for developers.
-
-3. No package managers by your Linux distro, no [flatpak](https://flatpak.org/), no [snap](https://snapcraft.io/), no [webi](https://webinstall.dev/); 
+3. No package manager is needed from your Linux distribution, no [flatpak](https://flatpak.org/) and no [snap](https://snapcraft.io/);
 
 4. Install binary packages at directory level, managed by [direnv](https://direnv.net/), [mise](https://mise.jdx.dev/);
 
 5. Installs `rust`, `node`, `bun`, `uv` and `python` at global level, from [mise](https://mise.jdx.dev/), with optional support for `java`
 
-6. Installs AppImage packages at lobal level, from [AppMan](https://github.com/ivan-hc/AppMan#how-to-install-appman).
+6. Installs AppImage packages at global level, employing [AppMan](https://github.com/ivan-hc/AppMan#how-to-install-appman).
 
-7. Support for Emacs and LSP (Language Serve Protocol) integration for Emacs;
+7. Support for LSP (Language Serve Protocol) integration for Emacs;
 
 8. Provides a vast number of utility functions aiming to expedite common tasks;
 
-9. Provides a global history which is shared across all your Bash sessions.
+9. Provides a `history+`, a global history which is shared across all your `bash` sessions.
+
+
 
 
 ## Environment
@@ -37,34 +37,37 @@ The global configuration, `~/.config/mise/config.toml`, is populated by `direnv+
 This repository never requires `.envrc` or `mise.toml`: both are .gitignore(d), so a populated pair in the working tree stays the user's runtime artifact, never the tree's.
 
 
-## Requirements
-
-* Debian or Ubuntu or openSUSE or Fedora or [maybe your preferred distribution?](docs/distros.md) ([contribute](docs/contribute.md)) 
-* Python3 version 3.4+
-
-
 ## Quick demo
 
-```bash
-source ~/workspace/bash-scripts/bashrc  ## see installation procedure below
+> The output below was edited manually for clarity.
 
-## Installed globally, provided by your operating system
+```bash
+$ su - frgomes
+mise ~/.config/mise/config.toml tools: rust@stable
+mise ~/.config/mise/config.toml tools: bun@1.5.0
+mise ~/.config/mise/config.toml tools: node@26.15.1
+mise ~/.config/mise/config.toml tools: uv@0.14.0
+mise ~/.config/mise/config.toml tools: python@3.15.3
+
+$ which rustc && rustc --version
+/home/rose/.local/share/mise/installs/rust/stable/rustc
+rustc 1.101.0 (4fe83d837 2026-12-22)
+
+$ which bun && bun --version
+/home/rose/.local/share/mise/installs/bun/global/bin/bun
+1.5.0
+
+$ which node && node --version
+/home/rose/.local/share/mise/installs/node/global/bin/node
+v26.15.1
+
 $ which python3 && python3 --version
 /usr/bin/python3
 Python 3.13.18
 
-## Installed globally, but under users' space and without root privileges
 $ which uv && uv --version
-/home/rgomes/.local/share/mise/installs/uv/latest/.mise-bins/uv
+/home/rose/.local/share/mise/installs/uv/global/.mise-bins/uv
 uv 0.14.0 (x86_64-unknown-linux-gnu)
-
-$ which bun && bun --version
-/home/rgomes/.local/share/mise/installs/bun/global/bin/bun
-1.5.0
-
-$ which node && node --version
-/home/rgomes/.local/share/mise/installs/node/global/bin/node
-v26.15.0
 ```
 
 
@@ -75,7 +78,7 @@ v26.15.0
 **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
 ```bash
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 [ -d "${HOME}/workspace" ] || mkdir -p "${HOME}/workspace"
 [ -d "${HOME}/workspace/bash-scripts" ] || git -C "${HOME}/workspace" clone http://github.com/frgomes/bash-scripts
 echo 'source ${HOME}/workspace/bash-scripts/bashrc ## http://github.com/frgomes/bash-scripts' >> ${HOME}/.bashrc
@@ -90,4 +93,6 @@ Open a new terminal session and enjoy!
 
 **Make sure you have two or more terminal window open** so that you can fix mistakes in case your ``.bashrc`` kicks you out next time you log in.
 
-    curl -s https://raw.githubusercontent.com/frgomes/bash-scripts/master/bashrc-up | bash
+```bash
+curl -s https://raw.githubusercontent.com/frgomes/bash-scripts/master/bashrc-up | bash
+```
