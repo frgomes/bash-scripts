@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function emacs_lsp-docker {
-  bun install -g dockerfile-language-server-nodejs
+function emacs_lsp_vimrc {
+  bun install -g vim-language-server
 }
 
-function __emacs_lsp-docker {
+function __emacs_lsp_vimrc {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

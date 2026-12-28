@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function emacs_lsp-vue {
-  bun install -g vls
+function emacs_lsp_css {
+  bun install -g vscode-css-languageserver-bin
 }
 
-function __emacs_lsp-vue {
+function __emacs_lsp_css {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

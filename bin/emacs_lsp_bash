@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function emacs_lsp-json {
-  bun install -g vscode-json-languageserver
+function emacs_lsp_bash {
+  bun install -g bash-language-server
 }
 
-function __emacs_lsp-json {
+function __emacs_lsp_bash {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

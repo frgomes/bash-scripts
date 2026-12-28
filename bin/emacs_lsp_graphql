@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function emacs_lsp-graphql {
+function emacs_lsp_graphql {
   bun install -g graphql-language-service-cli
 }
 
-function __emacs_lsp-graphql {
+function __emacs_lsp_graphql {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

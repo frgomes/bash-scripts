@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function emacs_lsp-yaml {
-  bun install -g yaml-language-server
+function emacs_lsp_vue {
+  bun install -g vls
 }
 
-function __emacs_lsp-yaml {
+function __emacs_lsp_vue {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*
