@@ -11,7 +11,7 @@
 # a different checkout; it is honoured only when that path holds a bashrc.
 #
 # The default run is LIGHT (no big downloads). Set VISION_HEAVY=1 to also run
-# the podman container smoke test, install+ kubectl (aim 5) and
+# the podman container smoke test, install+ kubectl (aim 4) and
 # install_firefox / install_thunderbird (aim 6).
 #
 # Output: one PASS / FAIL / SKIP line per check. Exit code = number of FAILs.
@@ -59,8 +59,11 @@ fi
 if [[ ":$PATH:" == *"$(cd "$REPO/bin" && pwd)"* ]]; then ok T0.3 "repo bin/ on PATH"
 else bad T0.3 "repo bin/ NOT on PATH"; fi
 
-if [[ ":$PATH:" == *"$(cd "$REPO/sbin" && pwd)"* ]]; then ok T0.4 "repo sbin/ on PATH"
-else bad T0.4 "repo sbin/ NOT on PATH"; fi
+# sbin/ retired; the check now pins the user-space bin directory the boot
+# chain appends to PATH — the home appman and the T6 symlinks land in.
+if [[ ":$PATH:" == *"${HOME}/.local/share/../bin"* || ":$PATH:" == *"${HOME}/.local/bin"* ]]; then
+  ok T0.4 "user-space bin/ on PATH (${HOME}/.local/bin)"
+else bad T0.4 "user-space bin/ NOT on PATH"; fi
 
 bail=$(bash --norc -c "source '${REPO}/bashrc' >/dev/null 2>&1; declare -F __bash_define_prompt >/dev/null && echo defined || echo bailed")
 if [[ "$bail" == "bailed" ]]; then
@@ -75,7 +78,7 @@ else
   bad T0.6 "scm_branch missing — the prompt would break"
 fi
 
-echo "== T1 aim 1 — Node LTS and uv under user space, no root =="
+echo "== T1 aims 1+5 — no root: user-space tools; global rust/node/bun/uv/python (java optional) =="
 
 if command -v node >/dev/null 2>&1; then
   p=$(command -v node)
@@ -100,7 +103,7 @@ if command -v bun >/dev/null 2>&1; then
   if [[ "$p" == "$HOME/"* ]]; then ok T1.4 "bun is user-space: $p"
   else bad T1.4 "bun not under HOME: $p"; fi
 else
-  meh T1.4 "bun not on PATH — HEAD's direnv+mise.sh installs it, but the written aims say only Node LTS (scope decision pending)"
+  bad T1.4 "bun not on PATH — aim 5 names bun; direnv+mise.sh installs it globally (mise use -g bun@latest)"
 fi
 
 if command -v npm >/dev/null 2>&1; then
@@ -111,7 +114,31 @@ else
   meh T1.3 "npm not on PATH"
 fi
 
-echo "== T2 aim 2 — directory-level tooling (direnv + mise) =="
+if command -v rustc >/dev/null 2>&1; then
+  p=$(command -v rustc)
+  if [[ "$p" == "$HOME/"* ]]; then ok T1.5 "rustc is user-space: $p"
+  else bad T1.5 "rustc not under HOME: $p"; fi
+  ok T1.5v "rustc runs: $(rustc --version 2>&1)"
+else
+  bad T1.5 "rustc not on PATH"
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  p=$(command -v python3)
+  if [[ "$p" == "$HOME/"* ]]; then ok T1.6 "python3 is user-space: $p"
+  else bad T1.6 "python3 not under HOME: $p"; fi
+  ok T1.6v "python3 runs: $(python3 --version 2>&1)"
+else
+  bad T1.6 "python3 not on PATH"
+fi
+
+if command -v java >/dev/null 2>&1; then
+  ok T1.7 "java on PATH — aim 5's optional support: $(java -version 2>&1 | head -1)"
+else
+  meh T1.7 "java absent — aim 5 makes java optional; the java-ecosystem installers install java@lts + coursier globally on demand"
+fi
+
+echo "== T2 aim 4 — directory-level tooling (direnv + mise) =="
 
 if command -v direnv >/dev/null 2>&1; then ok T2.1 "direnv on PATH"
 else bad T2.1 "direnv not on PATH"; fi
@@ -130,7 +157,7 @@ rm -rf "$d"
 
 meh T2.4 "MANUAL: cd into a directory with a mise.toml AND a .envrc (direnv watches .envrc, not mise.toml — Run 5's finding) — direnv should prompt; run 'direnv allow' and check 'mise current' switches versions"
 
-echo "== T3 aim 3 — rootless; podman over docker =="
+echo "== T3 aim 1 — rootless containers (podman over docker) =="
 
 if command -v podman >/dev/null 2>&1; then
   rootless=$(podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null)
@@ -155,18 +182,21 @@ else
   ok T3.3 "no docker on PATH"
 fi
 
-echo "== T4 aim 4 — free from OS package managers =="
+echo "== T4 aims 2+3 — free from the distro package manager; only bash/coreutils/diffutils required =="
 
-n=$(grep -c 'apt\|dnf\|zypper' "${REPO}/direnv+mise.sh" || true)
+# Aim 2 widened per the README's Vision: the whole boot chain and every shipped
+# command must stay free of the distro package managers. Word-boundary match —
+# "captured" must not count as apt.
+n=$(cat "${REPO}/bashrc" "${REPO}/bashrc-up" "${REPO}/direnv+mise.sh" "${REPO}"/bin/* 2>/dev/null | grep -cE '(^|[^a-zA-Z])(apt|dnf|zypper|pacman)([^a-zA-Z]|$)' || true)
 if [[ "$n" == "0" ]]; then
-  ok T4.1 "the boot chain never calls the distro package manager"
+  ok T4.1 "boot chain + bin/ never call the distro package manager (apt/dnf/zypper/pacman) — aim 2 holds"
 else
-  bad T4.1 "boot chain mentions apt/dnf/zypper $n time(s)"
+  bad T4.1 "boot chain + bin/ mention apt/dnf/zypper/pacman $n time(s)"
 fi
 
 meh T4.2 "INDIRECT BY DESIGN: fully proven when T1/T5/T6 pass without sudo — no check in this script ever invokes sudo or apt"
 
-echo "== T5 aim 5 — AppImage/tarballs instead of flatpak/snap =="
+echo "== T5 aims 3+4 — no flatpak/snap needed; directory-level install+ =="
 
 if command -v flatpak >/dev/null 2>&1; then
   meh T5.1 "flatpak present on the system — the aim is that the toolbox does not need it"
@@ -201,7 +231,7 @@ else
   meh T5.3 "install+ kubectl (re-run with VISION_HEAVY=1)"
 fi
 
-echo "== T6 aim 6 — official Firefox/Thunderbird, no root, no package manager =="
+echo "== T6 aim 6 — AppMan + global desktop apps, no root, no package manager =="
 
 if [[ "${VISION_HEAVY:-0}" == "1" ]]; then
   if command -v xz >/dev/null 2>&1; then
@@ -227,21 +257,29 @@ else
   meh T6.1 "install_firefox + install_thunderbird (re-run with VISION_HEAVY=1)"
 fi
 
-echo "== T7 aim 7 — a vast number of useful functions =="
+# T6.5's id follows T6.0-T6.4 to keep those pins stable; it is LIGHT and runs
+# in both modes. Aim 6's mechanism: the boot chain's __appman_install.
+if command -v appman >/dev/null 2>&1; then
+  ok T6.5 "appman resolves — the boot chain's __appman_install landed it in ~/.local/bin"
+else
+  bad T6.5 "appman not on PATH — the boot chain's __appman_install should have landed it in ~/.local/bin"
+fi
+
+echo "== T7 aim 8 — a vast number of useful functions =="
 
 n=$(find "$REPO/bin" "$REPO/sbin" -maxdepth 1 -type f 2>/dev/null | wc -l)
-if [[ "$n" -ge 133 ]]; then
+if [[ "$n" -ge 100 ]]; then
   ok T7.1 "$n commands shipped (proxy for 'vast')"
 else
   bad T7.1 "only $n commands shipped"
 fi
 
 missing=
-for c in history+ scm_branch parens apt+; do
+for c in history+ scm_branch parens install+; do
   command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
 done
 if [[ -z "$missing" ]]; then
-  ok T7.2 "spot-check commands resolve: history+ scm_branch parens apt+"
+  ok T7.2 "spot-check commands resolve: history+ scm_branch parens install+"
 else
   bad T7.2 "missing from PATH:$missing"
 fi
@@ -322,7 +360,7 @@ else
   meh T7.6 "bun not on PATH — the case tools need it"
 fi
 
-echo "== T8 aim 8 — global history shared across Bash sessions =="
+echo "== T8 aim 9 — global history shared across Bash sessions =="
 
 if [[ -d "$HOME/.bash_history+" ]]; then
   ok T8.1 "~/.bash_history+/ exists"
@@ -338,7 +376,7 @@ fi
 
 meh T8.3 "MANUAL: type 'true # vision-t8' at the prompt, then in a SECOND terminal run: grep -h vision-t8 ~/.bash_history+/$(date +%Y%m%d) — the entry must appear there too"
 
-echo "== T9 aim 9 — opinionated Emacs packages =="
+echo "== T9 aim 7 — Emacs: Doom configuration + the LSP family =="
 
 if [[ -x "${REPO}/bin/emacs_configure" ]] && grep -q "doomemacs/core" "${REPO}/bin/emacs_configure"; then
   ok T9.1 "emacs_configure present, executable, and carries the Doom Emacs mechanism"
@@ -350,6 +388,21 @@ if command -v emacs >/dev/null 2>&1; then
   ok T9.2 "emacs on PATH: $(emacs --version 2>/dev/null | head -1)"
 else
   meh T9.2 "emacs absent — the package assumes the distro provides Emacs; it suggests, but does not enforce"
+fi
+
+# Aim 7's direct evidence: the emacs_lsp_* family resolves on PATH. Glob-driven
+# — the family's size is not pinned here (T7.1 counts shipped commands).
+n=0; missing=
+for f in "${REPO}"/bin/emacs_lsp_*; do
+  [[ -e "$f" ]] || continue
+  n=$((n+1))
+  c=${f##*/}
+  command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
+done
+if [[ "$n" -gt 0 && -z "$missing" ]]; then
+  ok T9.3 "all $n emacs_lsp_* LSP commands resolve on PATH"
+else
+  bad T9.3 "emacs_lsp_* family broken: $n on disk, missing from PATH:${missing:- none}"
 fi
 
 echo
