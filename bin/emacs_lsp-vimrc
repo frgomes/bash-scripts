@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function install_lsp_yaml {
-  bun install -g yaml-language-server
+function emacs_lsp-vimrc {
+  bun install -g vim-language-server
 }
 
-function __install_lsp_yaml {
+function __emacs_lsp-vimrc {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function install_lsp_php {
-  bun install -g intelephense
+function emacs_lsp-purescript {
+  bun install -g purescript-language-server
 }
 
-function __install_lsp_php {
+function __emacs_lsp-purescript {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

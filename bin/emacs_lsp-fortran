@@ -1,10 +1,14 @@
 #!/bin/bash -eu
 
-function install_lsp_html {
-  bun install -g vscode-html-languageserver-bin 
+function emacs_lsp-fortran {
+  local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
+  local dir=$(dirname ${self})  
+  ${dir}/install_python 
+  command -v python3 >/dev/null 2>&1 || apt+ install python3-minimal
+  python3 -m pip install fortran-language-server
 }
 
-function __install_lsp_html {
+function __emacs_lsp-fortran {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

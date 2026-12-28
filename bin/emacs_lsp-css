@@ -1,10 +1,10 @@
 #!/bin/bash -eu
 
-function install_lsp_typescript {
-  bun install -g typescript-language-server typescript tslint ts-node-dev
+function emacs_lsp-css {
+  bun install -g vscode-css-languageserver-bin
 }
 
-function __install_lsp_typescript {
+function __emacs_lsp-css {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*

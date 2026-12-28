@@ -1,6 +1,6 @@
 #!/bin/bash -eu
 
-function install_lsp_cmake {
+function emacs_lsp-cmake {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   local dir=$(dirname ${self})  
   ${dir}/install_python 
@@ -8,7 +8,7 @@ function install_lsp_cmake {
   python3 -m pip install cmake-language-server
 }
 
-function __install_lsp_cmake {
+function __emacs_lsp-cmake {
   local self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
   grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
     $cmd $*
