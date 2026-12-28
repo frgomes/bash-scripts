@@ -55,9 +55,7 @@ function __appman_install {
   else
     ## This code below is fragile and far from ideal, but it should create `~/.local/bin/appman`.
     [[ -d "${HOME}/.local/bin" ]] | mkdir -p "${HOME}/.local/bin"
-    echo DEBUG: INSTALLING appman
     tmp=$(mktemp) && echo "download: ${tmp}" && curl -fsSL -o "$tmp" https://raw.githubusercontent.com/ivan-hc/AM/main/AM-INSTALLER && chmod u+x "$tmp" && ( echo '2' | "$tmp" ) && rm -f "$tmp"
-    [[ -f "${HOME}/.local/bin/appman" ]] && echo OK || true
   fi
 }
 function __mise_create_user_global_locations {
