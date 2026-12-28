@@ -92,7 +92,6 @@ function __bash_bootstrap_direnv+mise() {
 __bash_path_prepend "${HOME}/bin"
 __bash_path_append "${HOME}/.local/share/../bin"
 __bash_path_append "$(dirname $(readlink -f "${BASH_SOURCE[0]}"))/bin"
-__bash_path_append "$(dirname $(readlink -f "${BASH_SOURCE[0]}"))/sbin"
 __bash_define_editor
 __bash_define_prompt
 __bash_define_notorious_locations
