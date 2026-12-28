@@ -1,8 +1,0 @@
-#!/bin/bash -eu
-
-function __vdiff() {
-  command -v diffuse >/dev/null 2>&1 || apt+ install diffuse
-  diffuse $*
-}
-
-__vdiff $*
