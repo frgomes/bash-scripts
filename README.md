@@ -5,45 +5,36 @@ This is a bunch of shell scripts containing useful functions aiming to deliver i
 > WARNING: This toolbox is under heavy development. Expect that things change.
 
 
-This package aims to be convenient in these aspects:
+## Vision and Mission
 
-1. Install `node` and `bun` global level, but under user space, not requiring root privileges;
+[bash-scripts](https://github.com/frgomes/bash-scripts) is an opinionated toolbox which thrives to be convenient for power users and software developers:
 
-2. Allows specific tooling and utilities to be installed at directory level.
+1. No privileged `root` access allowed, hence, no `docker` allowed or required;
 
-3. Does its best to free you from root privileges. Due to this reason, we prefer **podman**, instead of **docker**, for example. We keep dependency of **root** privileges at minimum.
+2. Requires only packages `bash`, `coreutils` and `diffutils`, which are pretty reasonable for developers.
 
-4. Does its best to free you from package managers provided by the operating system. The long term aim is to free you completely from package managers.
+3. No package managers by your Linux distro, no [flatpak](https://flatpak.org/), no [snap](https://snapcraft.io/), no [webi](https://webinstall.dev/); 
 
-5. Does its best to free you from **flatpak** and **snap**, resorting to **AppImage** or official tarballs, since **flatpak** and **snap** many times present integration issues.
+4. Install binary packages at directory level, managed by [direnv](https://direnv.net/), [mise](https://mise.jdx.dev/);
 
-6. Installs official releases of several packages, such as Firefox and Thunderbird for example, without needing the package manager and without requiring root privileges.
+5. Installs `rust`, `node`, `bun`, `uv` and `python` at global level, from [mise](https://mise.jdx.dev/), with optional support for `java`
 
-7. Provides a vast number of functions which are useful by software developers, in particular.
+6. Installs AppImage packages at lobal level, from [AppMan](https://github.com/ivan-hc/AppMan#how-to-install-appman).
 
-8. Provides a global history which is shared across all your Bash sessions.
+7. Support for Emacs and LSP (Language Serve Protocol) integration for Emacs;
 
-9. Opinionated installation of packages useful by Emacs.
+8. Provides a vast number of utility functions aiming to expedite common tasks;
 
-
-## First-class citizens
-
-This package makes `rust`, `bun` and `uv` first-class citizens: installed under user space, without root, recorded by `mise` through `install+ <tool>`.
-
-`python` is a first-class citizen too — but provided by the operating system, by the given Linux distribution. The package works with the `python3` your distribution ships and never installs one of its own.
-
-`node` is supported by muscle memory: several users still reach for `node` instead of more modern alternatives, so it remains a first-class citizen.
-
-The java ecosystem follows the same philosophy — this package suggests, but does not enforce: `java` and `coursier` are neither required nor pre-installed, and every installer of a java-ecosystem application pro-actively installs `java@lts` and `coursier@latest` globally, like `install_ammonite` does, at the moment the end user needs them.
+9. Provides a global history which is shared across all your Bash sessions.
 
 
 ## Environment
 
-This library responds to user demands; the end user holds `.envrc` and `mise.toml`, not the library. `install+ <tool>` populates `mise.toml` under the directory the user chooses — the current one, or `-C <dir>` — and the library never decides that location, nor requires either file under any specific one. The user drives their creation and changes; the library reacts.
+This library responds to user demands: the end user holds `.envrc` and `mise.toml`, not the library. `install+ <tool>` populates `mise.toml` under the directory the user chooses — the current one, or `-C <dir>` — and the library never decides that location, nor requires either file under any specific one. The user drives their creation and changes; the library reacts.
 
 The global configuration, `~/.config/mise/config.toml`, is populated by `direnv+mise.sh` alone — nothing else.
 
-This repository never requires `.envrc` or `mise.toml`: both are gitignored, so a populated pair in the working tree stays the user's runtime artifact, never the tree's.
+This repository never requires `.envrc` or `mise.toml`: both are .gitignore(d), so a populated pair in the working tree stays the user's runtime artifact, never the tree's.
 
 
 ## Requirements
