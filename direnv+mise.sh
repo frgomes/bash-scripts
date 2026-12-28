@@ -49,6 +49,17 @@ EOD
 ##-----------------------------------------------------------------------------------
   fi
 }
+function __appman_install {
+  if command -v appman > /dev/null 2>&1; then
+    return 0
+  else
+    ## This code below is fragile and far from ideal, but it should create `~/.local/bin/appman`.
+    [[ -d "${HOME}/.local/bin" ]] | mkdir -p "${HOME}/.local/bin"
+    echo DEBUG: INSTALLING appman
+    tmp=$(mktemp) && echo "download: ${tmp}" && curl -fsSL -o "$tmp" https://raw.githubusercontent.com/ivan-hc/AM/main/AM-INSTALLER && chmod u+x "$tmp" && ( echo '2' | "$tmp" ) && rm -f "$tmp"
+    [[ -f "${HOME}/.local/bin/appman" ]] && echo OK || true
+  fi
+}
 function __mise_create_user_global_locations {
   # The prefix line: define it when missing — creating the file when it
   # does not exist yet. Once defined, the file is left untouched: whatever
@@ -88,6 +99,7 @@ function __mise_install_user_global_applications {
   PATH_PYTHON="${XDG_DATA_HOME}/mise/installs/python/global/bin"
   export PATH="${PATH}:${PATH_RUST}:${PATH_BUN}:${PATH_NODE}:${PATH_UV}:${PATH_PYTHON}:${RESERVED_PATH_BUN}:${RESERVED_PATH_NODE}:${RESERVED_PATH_JAVA}:${RESERVED_PATH_CS}:${RESERVED_PATH_CS_APPS}"
 }
+__appman_install
 __mise_direnv_install
 __mise_install
 __mise_create_user_global_locations
