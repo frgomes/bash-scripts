@@ -1,7 +1,6 @@
 #!/bin/bash -eu
 
 function __ctrlc() {
-  command -v xclip >/dev/null 2>&1 || apt+ install xclip
   xclip -i -selection clipboard
 }
 

@@ -34,7 +34,8 @@ function install_dbeaver {
   local version="${1:-${DBEAVER_VERSION:-}}"
   if [[ -z "${version}" || "${version}" == "latest" ]]; then
     local tag
-    tag="$(curl -sIL -o /dev/null -w '%{url_effective}' --max-time 20 "${latest}" | sed -E 's|.*/||')"
+    command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+    tag="$(curl -sIL -o /dev/null -w '%{url_effective}' --max-time 20 "${latest}" | sd '.*/' '')"
     [[ -n "${tag}" && "${tag}" != "latest" ]] || { echo "ERROR: could not resolve the latest release from ${releases}/latest" ; return 1 ; }
     version="${tag}"
   fi
@@ -59,7 +60,9 @@ function install_dbeaver {
   # ~/.local/share/DBeaverData — a different directory, untouched.
   rm -rf "${share_dir}/${name}"
   mkdir -p "${share_dir}" "${bin_link_dir}"
-  tar -C "${share_dir}" -xzf "${tmp_dir}/${file}"
+  local ziplark_data="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  command -v ziplark-cli >/dev/null 2>&1 || { cargo install ziplark-cli --root "${ziplark_data}/ziplark-cli" && ln -sfn "${ziplark_data}/ziplark-cli/bin/ziplark" "${ziplark_data}/../bin/ziplark-cli"; }
+  ziplark-cli extract "${tmp_dir}/${file}" -o "${share_dir}" --smart
   rm -rf "${tmp_dir}"
 
   ln -sfn "${share_dir}/${name}/dbeaver" "${bin_link_dir}/${name}"
@@ -75,9 +78,11 @@ function __install_dbeaver {
 
 
 if [ $_ != $0 ]; then
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
   # echo "Script is being sourced: list all functions"
-  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
+  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sd '\(\)' ''
 else
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
   # echo "Script is a subshell: execute last function"
-  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sed 's/()//' | tail -1) "$@"
+  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sd '\(\)' '' | tail -1) "$@"
 fi

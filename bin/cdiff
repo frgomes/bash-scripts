@@ -1,7 +1,6 @@
 #!/bin/bash -eu
 
 function __cdiff() {
-  command -v diff >/dev/null 2>&1 || apt+ install diffutils
   diff -Naur $*
 }
 

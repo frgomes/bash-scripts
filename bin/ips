@@ -1,8 +1,8 @@
 #!/bin/bash -eu
 
 function __ips() {
-  command -v ip >/dev/null 2>&1 || apt+ install iproute2
-  ip -o addr show | grep -F "scope global" | sed -r "s/[ \t]+/ /g" | cut -d" " -f2,3,4
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  ip -o addr show | grep -F "scope global" | sd '[ \t]+' ' ' | cut -d" " -f2,3,4
 }
 
 __ips $*

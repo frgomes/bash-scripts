@@ -1,7 +1,8 @@
 #!/bin/bash -eu
 
 function __file_colon_uniq {
-  sed -E 's/^[ \t]+//' | cut -d: -f1 | sort | uniq
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  sd '^[ \t]+' '' | cut -d: -f1 | sort | uniq
 }
 
 __file_colon_uniq "$@"

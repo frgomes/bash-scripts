@@ -10,7 +10,12 @@ function scm_changeset {
   now=$(date +%Y%m%d_%H%M%S )
   file=${dir}/${now}-${name}.tgz
 
-  scm_modified | xargs tar cpzf $file && echo $file
+  # ziplark stores FILE arguments by basename (tar cpzf kept their paths);
+  # directory arguments keep their tree. Changesets of scattered files thus
+  # flatten — duplicate basenames coexist as entries, last one wins on extract.
+  ziplark_data="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  command -v ziplark-cli >/dev/null 2>&1 || { cargo install ziplark-cli --root "${ziplark_data}/ziplark-cli" && ln -sfn "${ziplark_data}/ziplark-cli/bin/ziplark" "${ziplark_data}/../bin/ziplark-cli"; }
+  scm_modified | xargs ziplark-cli create $file && echo $file
 }
 
 scm_changeset $@

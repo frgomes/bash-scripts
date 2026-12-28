@@ -15,13 +15,14 @@ function github_user_repositories {
     auth="-u ${token}:x-oauth-basic"
   fi
 
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
   local n=1
   while true ;do
     [[ -f $tmp ]] && rm $tmp
     ## curl -vs -u ${token}:x-oauth-basic https://api.github.com/orgs/${org}/repos?page=${n} 2>/dev/null | \
     curl -vs ${auth} https://api.github.com/users/${user}/repos?page=${n} 2>/dev/null | \
       grep -F ssh_url | \
-        sed -r 's/[ \t]+//g' | cut -d':' -f2- | tr -d '",' > $tmp
+        sd '[ \t]+' '' | cut -d':' -f2- | tr -d '",' > $tmp
     [[ ! -s $tmp ]] && break
     cat ${tmp}
     (( n++ ))

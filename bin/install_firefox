@@ -16,7 +16,9 @@ function install_firefox_binaries {
   local tools="${XDG_DATA_HOME:-${HOME}/.local/share}"
   local bin="${tools}/../bin"
   [[ ! -d "${tools}" ]] && mkdir -p "${tools}"
-  [[ ! -d "${tools}/${folder}" ]] && tar -C "${tools}" -xpJf "${file}"
+  local ziplark_data="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  command -v ziplark-cli >/dev/null 2>&1 || { cargo install ziplark-cli --root "${ziplark_data}/ziplark-cli" && ln -sfn "${ziplark_data}/ziplark-cli/bin/ziplark" "${ziplark_data}/../bin/ziplark-cli"; }
+  [[ ! -d "${tools}/${folder}" ]] && ziplark-cli extract "${file}" -o "${tools}" --smart
   [[ ! -d "${bin}" ]] && mkdir -p "${bin}"
   [[ ! -L "${bin}/${name}" ]] && ln -s "${tools}/${folder}/${name}" "${bin}/${name}"
   echo "${bin}/${name}"
@@ -30,10 +32,11 @@ function __install_firefox {
 }
 
 
+command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
 if [ "${BASH_SOURCE[0]}" != "$0" ]; then
   # echo "Script is being sourced: list all functions"
-  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
+  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sd '\(\)' ''
 else
   # echo "Script is a subshell: execute last function"
-  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sed 's/()//' | tail -1) "$@"
+  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sd '\(\)' '' | tail -1) "$@"
 fi

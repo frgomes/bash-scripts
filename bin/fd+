@@ -1,15 +1,8 @@
 #!/bin/bash -eu
 
 function fd+ {
-    # webi's fd always installs as "fd"; Debian's apt package names it
-    # fdfind, so a pre-existing fdfind is still honoured before falling
-    # back to the webi installer.
-    command -v fd >/dev/null 2>&1 ||
-        command -v fdfind >/dev/null 2>&1 ||
-        curl -sS https://webinstall.dev/fd | bash
-    local cmd=fd
-    command -v fd >/dev/null 2>&1 || cmd=fdfind
-    ${cmd} $@
+    command -v fd >/dev/null 2>&1 || command -v fdfind >/dev/null 2>&1 || appman -i --portable fd > /dev/null 2>&1
+    fd $@
 }
 
 fd+ $@

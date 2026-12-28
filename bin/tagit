@@ -1,207 +1,303 @@
-#!/usr/bin/env bash
-# file: tagit
-set -euo pipefail
+#!/usr/bin/env bun
+import { type Stats, lstatSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 
-ABS_PATH=false
-VERBOSE=false
-TARGETS=()
-
-usage() {
-  echo "Labels shell scripts, Python, JS, TS, Rust, YAML, TOML, Markdown, and JSONC files with their path."
-  echo "Usage: $0 [-f] [-v] <file_or_dir> [file_or_dir ...]"
-  echo "Options:"
-  echo "  -f          Insert absolute file paths instead of relative file paths (default: relative)."
-  echo "  -v          Print resolved paths to stdout."
-  echo "  -h, --help  Show this help message."
-  exit 1
+interface Options {
+  absPath: boolean;
+  verbose: boolean;
+  targets: string[];
 }
 
-# Parse command-line flags (no stdin support)
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -f)
-      ABS_PATH=true
-      shift
-      ;;
-    -v)
-      VERBOSE=true
-      shift
-      ;;
-    -h|--help)
-      usage
-      ;;
-    --)
-      shift
-      TARGETS+=("$@")
-      break
-      ;;
-    -*)
-      usage
-      ;;
-    *)
-      TARGETS+=("$1")
-      shift
-      ;;
-  esac
-done
-
-if [ "${#TARGETS[@]}" -eq 0 ]; then
-  usage
-fi
-
-log_out() {
-  echo "$@"
+interface HeaderPlan {
+  build: (path: string) => string;
+  existing: RegExp;
+  replacements: RegExp[];
+  insertAfter?: RegExp;
 }
 
-log_err() {
-  echo "$@" >&2
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Labels shell scripts, Python, JS, TS, Rust, YAML, TOML, Markdown, and JSONC files with their path.\n" +
+    "Usage: tagit [-f] [-v] <file_or_dir> [file_or_dir ...]\n" +
+    "Options:\n" +
+    "  -f          Insert absolute file paths instead of relative file paths (default: relative).\n" +
+    "  -v          Print resolved paths to stdout.\n" +
+    "  -h, --help  Show this help message.\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
 }
 
-# Collect files (recursively expanding directories)
-FILES=()
-for target in "${TARGETS[@]}"; do
-  if [ ! -e "$target" ] && [ ! -L "$target" ]; then
-    log_err "${target}:::File or directory does not exist."
-    continue
-  fi
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let absPath = false;
+  let verbose = false;
+  const targets: string[] = [];
+  let endOfOptions = false;
 
-  if [ -d "$target" ]; then
-    while IFS= read -r -d '' found_file; do
-      FILES+=("$found_file")
-    done < <(find -L "$target" -type f -print0 2>/dev/null | sort -z)
-  else
-    FILES+=("$target")
-  fi
-done
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
 
-for file in "${FILES[@]}"; do
-  abs_target=$(readlink -f "$file" 2>/dev/null || true)
-  if [ -z "$abs_target" ] || [ ! -f "$abs_target" ]; then
-    log_err "${file}:::File does not exist."
-    continue
-  fi
+    if (endOfOptions) {
+      targets.push(arg);
+      continue;
+    }
 
-  if [ "$ABS_PATH" = true ]; then
-    resolved_path="$abs_target"
-  else
-    if command -v realpath >/dev/null 2>&1; then
-      resolved_path=$(realpath --relative-to="$PWD" "$abs_target" 2>/dev/null || printf '%s' "$abs_target")
-    else
-      resolved_path=$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$abs_target" "$PWD")
-    fi
-  fi
+    if (arg === "-f") {
+      absPath = true;
+      continue;
+    }
 
-  if [ "$VERBOSE" = true ]; then
-    log_out "${resolved_path}"
-  fi
+    if (arg === "-v") {
+      verbose = true;
+      continue;
+    }
 
-  filename=$(basename "$abs_target")
-  filepath="$resolved_path"
-  first_line=$(head -n 1 "$abs_target" 2>/dev/null || true)
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 1 };
+    }
 
-  # Detect file type
-  file_type=""
-  if [[ "$first_line" =~ ^#! ]] || [[ "$filename" =~ \.(sh|bash|zsh|ksh|fish)$ ]]; then
-    file_type="shell"
-  elif [[ "$filename" =~ \.py$ ]]; then
-    file_type="python"
-  elif [[ "$filename" =~ \.(js|mjs|cjs)$ ]]; then
-    file_type="js"
-  elif [[ "$filename" =~ \.(ts|tsx)$ ]]; then
-    file_type="ts"
-  elif [[ "$filename" =~ \.rs$ ]]; then
-    file_type="rust"
-  elif [[ "$filename" =~ \.(yaml|yml)$ ]]; then
-    file_type="yaml"
-  elif [[ "$filename" =~ \.(toml|cfg|conf)$ ]]; then
-    file_type="toml"
-  elif [[ "$filename" =~ \.(md|markdown)$ ]]; then
-    file_type="markdown"
-  elif [[ "$filename" =~ \.jsonc$ ]]; then
-    file_type="jsonc"
-  elif [[ "$filename" =~ \.json$ ]]; then
-    log_err "${file}:::Standard JSON skipped (does not support comments)."
-    continue
-  else
-    log_err "${file}:::Not recognized as a supported file type."
-    continue
-  fi
+    if (arg === "--") {
+      endOfOptions = true;
+      continue;
+    }
 
-  # Skip non-text / binary files
-  if file -b --mime-type "$abs_target" 2>/dev/null | grep -qvE 'text/|x-empty|xml|json'; then
-    log_err "${file}:::Binary file skipped."
-    continue
-  fi
+    if (arg.startsWith("-")) {
+      printUsage("stdout");
+      return { exit: 1 };
+    }
 
-  # Escape special replacement characters in filepath for sed (\ and &)
-  safe_filepath=$(printf '%s' "$filepath" | sed -e 's/\\/\\\\/g' -e 's/&/\\&/g')
+    targets.push(arg);
+  }
 
-  # In-place modification mode per file type (restricted to lines 1-2)
-  case "$file_type" in
-    shell|python)
-      header_line="# file: ${safe_filepath}"
-      if head -n 2 "$abs_target" | grep -qE '^# (file|script):'; then
-        sed -i -E "1,2s|^# file:.*|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^# script:.*|${header_line}|" "$abs_target"
-      elif [[ "$first_line" =~ ^#! ]]; then
-        sed -i "1a\\
-${header_line}" "$abs_target"
-      else
-        sed -i "1i\\
-${header_line}" "$abs_target"
-      fi
-      ;;
+  if (targets.length === 0) {
+    printUsage("stdout");
+    return { exit: 1 };
+  }
 
-    js|ts|rust)
-      header_line="// file: ${safe_filepath}"
-      if head -n 2 "$abs_target" | grep -qE '^//!? (file|script):'; then
-        sed -i -E "1,2s|^// file:.*|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^//! file:.*|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^// script:.*|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^//! script:.*|${header_line}|" "$abs_target"
-      elif [[ "$first_line" =~ ^#! ]]; then
-        sed -i "1a\\
-${header_line}" "$abs_target"
-      else
-        sed -i "1i\\
-${header_line}" "$abs_target"
-      fi
-      ;;
+  return { absPath, verbose, targets };
+}
 
-    yaml|toml)
-      header_line="# file: ${safe_filepath}"
-      if head -n 2 "$abs_target" | grep -qE '^# (file|script):'; then
-        sed -i -E "1,2s|^# file:.*|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^# script:.*|${header_line}|" "$abs_target"
-      elif [[ "$first_line" =~ ^--- ]]; then
-        sed -i "1a\\
-${header_line}" "$abs_target"
-      else
-        sed -i "1i\\
-${header_line}" "$abs_target"
-      fi
-      ;;
+function logOut(message: string): void {
+  process.stdout.write(`${message}\n`);
+}
 
-    markdown)
-      header_line="<!-- file: ${safe_filepath} -->"
-      if head -n 2 "$abs_target" | grep -qE '^<!-- (file|script):.*-->'; then
-        sed -i -E "1,2s|^<!-- file:.*-->|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^<!-- script:.*-->|${header_line}|" "$abs_target"
-      else
-        sed -i "1i\\
-${header_line}" "$abs_target"
-      fi
-      ;;
+function logErr(message: string): void {
+  process.stderr.write(`${message}\n`);
+}
 
-    jsonc)
-      header_line="/* file: ${safe_filepath} */"
-      if head -n 2 "$abs_target" | grep -qE '^/\* (file|script):.*\*/'; then
-        sed -i -E "1,2s|^/\* file:.*\*/|${header_line}|" "$abs_target"
-        sed -i -E "1,2s|^/\* script:.*\*/|${header_line}|" "$abs_target"
-      else
-        sed -i "1i\\
-${header_line}" "$abs_target"
-      fi
-      ;;
-  esac
-done
+function statOrNull(path: string): Stats | null {
+  try {
+    return statSync(path);
+  } catch {
+    return null;
+  }
+}
+
+function lstatExists(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Recursively collect regular files under dir, following symlinks
+// (find -L semantics); dangling links are skipped.
+function collectFromDirectory(dir: string, out: string[]): void {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const name of entries) {
+    const child = join(dir, name);
+    const st = statOrNull(child);
+    if (st === null) continue;
+    if (st.isDirectory()) {
+      collectFromDirectory(child, out);
+    } else if (st.isFile()) {
+      out.push(child);
+    }
+  }
+}
+
+function detectFileType(filename: string, firstLine: string): string | null {
+  if (firstLine.startsWith("#!") || /\.(sh|bash|zsh|ksh|fish)$/.test(filename)) return "shell";
+  if (/\.py$/.test(filename)) return "python";
+  if (/\.(js|mjs|cjs)$/.test(filename)) return "js";
+  if (/\.(ts|tsx)$/.test(filename)) return "ts";
+  if (/\.rs$/.test(filename)) return "rust";
+  if (/\.(yaml|yml)$/.test(filename)) return "yaml";
+  if (/\.(toml|cfg|conf)$/.test(filename)) return "toml";
+  if (/\.(md|markdown)$/.test(filename)) return "markdown";
+  if (/\.jsonc$/.test(filename)) return "jsonc";
+  if (/\.json$/.test(filename)) return "json";
+  return null;
+}
+
+function headerPlanFor(fileType: string): HeaderPlan {
+  switch (fileType) {
+    case "shell":
+    case "python":
+      return {
+        build: (path) => `# file: ${path}`,
+        existing: /^# (file|script):/,
+        replacements: [/^# file:.*/, /^# script:.*/],
+        insertAfter: /^#!/,
+      };
+    case "js":
+    case "ts":
+    case "rust":
+      return {
+        build: (path) => `// file: ${path}`,
+        existing: /^\/\/!? (file|script):/,
+        replacements: [/^\/\/ file:.*/, /^\/\/! file:.*/, /^\/\/ script:.*/, /^\/\/! script:.*/],
+        insertAfter: /^#!/,
+      };
+    case "yaml":
+    case "toml":
+      return {
+        build: (path) => `# file: ${path}`,
+        existing: /^# (file|script):/,
+        replacements: [/^# file:.*/, /^# script:.*/],
+        insertAfter: /^---/,
+      };
+    case "markdown":
+      return {
+        build: (path) => `<!-- file: ${path} -->`,
+        existing: /^<!-- (file|script):.*-->/,
+        replacements: [/^<!-- file:.*-->/, /^<!-- script:.*-->/],
+      };
+    case "jsonc":
+      return {
+        build: (path) => `/* file: ${path} */`,
+        existing: /^\/\* (file|script):.*\*\//,
+        replacements: [/^\/\* file:.*\*\//, /^\/\* script:.*\*\//],
+      };
+    default:
+      throw new Error(`tagit: unreachable file type: ${fileType}`);
+  }
+}
+
+function applyHeader(absTarget: string, content: string, filepath: string, firstLine: string, plan: HeaderPlan): void {
+  // Truly empty files stay untouched: sed's 1i never fires on empty input.
+  if (content === "") return;
+
+  const lines = content.split("\n");
+  const header = plan.build(filepath);
+  const scope = Math.min(2, lines.length);
+  const hasHeader = lines.slice(0, scope).some((line) => plan.existing.test(line));
+
+  if (hasHeader) {
+    // Rewrite within lines 1-2 only, one pattern at a time — the way the
+    // sequential sed 1,2s substitutions did.
+    for (const re of plan.replacements) {
+      for (let i = 0; i < scope; i++) {
+        if (re.test(lines[i]!)) lines[i] = header;
+      }
+    }
+  } else if (plan.insertAfter !== undefined && plan.insertAfter.test(firstLine)) {
+    // Insert the header after line 1 (the shebang or --- separator).
+    lines.splice(1, 0, header);
+  } else {
+    // Prepend the header.
+    lines.splice(0, 0, header);
+  }
+
+  // writeFileSync over an existing file keeps its mode — the way sed -i did.
+  writeFileSync(absTarget, lines.join("\n"));
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { absPath, verbose, targets } = parsedArgs;
+
+// Collect files (recursively expanding directories, sorted per target)
+const files: string[] = [];
+for (const target of targets) {
+  const followed = statOrNull(target);
+  if (followed === null && !lstatExists(target)) {
+    logErr(`${target}:::File or directory does not exist.`);
+    continue;
+  }
+
+  if (followed !== null && followed.isDirectory()) {
+    const collected: string[] = [];
+    collectFromDirectory(target, collected);
+    collected.sort();
+    files.push(...collected);
+  } else {
+    files.push(target);
+  }
+}
+
+let exitCode = 0;
+
+for (const file of files) {
+  let absTarget: string;
+  try {
+    absTarget = realpathSync(file);
+  } catch {
+    logErr(`${file}:::File does not exist.`);
+    continue;
+  }
+  const st = statOrNull(absTarget);
+  if (st === null || !st.isFile()) {
+    logErr(`${file}:::File does not exist.`);
+    continue;
+  }
+
+  let resolvedPath: string;
+  if (absPath) {
+    resolvedPath = absTarget;
+  } else {
+    try {
+      resolvedPath = relative(process.cwd(), absTarget);
+    } catch {
+      resolvedPath = absTarget;
+    }
+  }
+
+  if (verbose) {
+    logOut(resolvedPath);
+  }
+
+  const filename = basename(absTarget);
+  const content = readFileSync(absTarget, "utf8");
+  const firstLine = content.split("\n", 1)[0] ?? "";
+
+  // Detect file type
+  const fileType = detectFileType(filename, firstLine);
+  if (fileType === "json") {
+    logErr(`${file}:::Standard JSON skipped (does not support comments).`);
+    continue;
+  }
+  if (fileType === null) {
+    logErr(`${file}:::Not recognized as a supported file type.`);
+    continue;
+  }
+
+  // Skip non-text / binary files (a NUL byte anywhere in the content)
+  if (content.includes("\0")) {
+    logErr(`${file}:::Binary file skipped.`);
+    continue;
+  }
+
+  try {
+    applyHeader(absTarget, content, resolvedPath, firstLine, headerPlanFor(fileType));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logErr(`${file}:::${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

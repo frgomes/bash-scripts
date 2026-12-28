@@ -106,10 +106,10 @@ __backup_collect_files() {
     done
 }
 
-# Create the archive with webi's archiver (`arc`), which handles every
-# format — tar.gz, tar.bz2, tar.xz and zip — through one binary, replacing
-# tar, gzip, bzip2, xz and zip.
-__backup_create_arc() {
+# Create the archive with ziplark-cli, which handles every format —
+# tar.gz, tar.bz2, tar.xz and zip — through one binary, replacing tar,
+# gzip, bzip2, xz and zip.
+__backup_create_ziplark() {
     local archive="$1"
     local file_list="$2"
     local staging
@@ -117,17 +117,14 @@ __backup_create_arc() {
     local status=0
     local expected
     local archived
-    local -a arc_args
 
-    # `arc archive` stores explicit file arguments by basename alone, losing
-    # every directory level, while a directory argument recurses but keeps
-    # structure only relative to that directory. Mirror the collected files
-    # into a staging directory — hard links where possible, preserving
-    # copies across filesystems — and archive from inside it, so member
-    # names keep their root-relative paths. Directory entries and a
-    # conventional "./" root entry now appear in the listing; archiver has
-    # no way to skip them.
-    staging="$(mktemp -d -- "${BACKUP_ROOT}/.arc-staging-XXXXXXXX")"
+    # `ziplark-cli create` stores explicit file arguments by basename alone,
+    # losing every directory level, while a directory argument recurses and
+    # keeps the tree relative to it. Mirror the collected files into a
+    # staging directory — hard links where possible, preserving copies
+    # across filesystems — and archive from inside it, so member names keep
+    # their root-relative paths.
+    staging="$(mktemp -d -- "${BACKUP_ROOT}/.ziplark-staging-XXXXXXXX")"
 
     # A file that cannot be staged is reported and the run still fails at
     # the end, the way tar reports errors and continues; cleanup below must
@@ -147,19 +144,22 @@ __backup_create_arc() {
             status=$?
     done <"$file_list"
 
-    arc_args=(-folder-safe=false -overwrite)
-
-    # archiver forwards its default level (-1) to bzip2, which rejects it;
-    # 9 is bzip2's own default and GNU tar's.
-    if [[ "$archive" == *.tar.bz2 ]]; then
-        arc_args+=(-level 9)
-    fi
-
-    arc_args+=(archive "$archive" .)
-
     (
         cd -- "$staging"
-        arc "${arc_args[@]}"
+        # ziplark rejects "." and "./" as input names, so the staging root
+        # is fed as a glob of its entries: dotglob lets "*" match hidden
+        # files too, nullglob drops the literal when the directory is empty
+        # (the caller already rules that case out).
+        shopt -s dotglob nullglob
+        local -a zl_args
+        zl_args=(create "$archive" *)
+        if [[ "$archive" == *.tar.bz2 ]]; then
+            # ziplark's levels are named, not numeric; "best" is bzip2's
+            # deepest.
+            zl_args+=(--level best)
+        fi
+        zl_args+=(--overwrite)
+        ziplark-cli "${zl_args[@]}"
     ) || status=$?
 
     rm -rf -- "$staging"
@@ -168,13 +168,15 @@ __backup_create_arc() {
         return "$status"
     fi
 
-    # arc logs entries it could not read and still exits 0, so verify the
-    # count: every collected file must be an entry of the archive.
+    # ziplark-cli logs entries it could not read and still exits 0, so
+    # verify the count: every collected file must be an entry of the
+    # archive. Its `list` prints one "SIZE TYPE NAME" row per entry; count
+    # the file rows.
     expected="$(sort -z --unique <"$file_list" | tr -cd '\0' | wc -c)"
 
     archived="$(
-        arc ls "$archive" |
-            awk -F'\t' 'NF > 1 && $NF !~ /\/$/ { n++ } END { print n + 0 }'
+        ziplark-cli list "$archive" |
+            awk '$2 == "file" { n++ } END { print n + 0 }'
     )"
 
     if (( archived != expected )); then
@@ -339,9 +341,11 @@ backup() {
         fi
     done
 
-    # Every format goes through webi's archiver (arc), so this is
-    # unconditional.
-    command -v arc >/dev/null 2>&1 || curl -sS https://webinstall.dev/arc | bash
+    # Every format goes through ziplark-cli, so this is unconditional. Cargo
+    # places the binary under ${ziplark_data}/ziplark-cli/bin; the symlink
+    # exposes it as ziplark-cli in the sibling bin directory.
+    local ziplark_data="${XDG_DATA_HOME:-${HOME}/.local/share}"
+    command -v ziplark-cli >/dev/null 2>&1 || { cargo install ziplark-cli --root "${ziplark_data}/ziplark-cli" && ln -sfn "${ziplark_data}/ziplark-cli/bin/ziplark" "${ziplark_data}/../bin/ziplark-cli"; }
 
     destination="${BACKUP_ROOT}/${destination_name}"
     mkdir -p -- "$destination"
@@ -365,7 +369,7 @@ backup() {
         return 1
     fi
 
-    __backup_create_arc "$archive" "$file_list"
+    __backup_create_ziplark "$archive" "$file_list"
 
     printf '%s\n' "$archive"
 }

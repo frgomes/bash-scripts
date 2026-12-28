@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function __dev_clean {
-  command -v fd >/dev/null 2>&1 || curl -sS https://webinstall.dev/fd | bash
+  command -v fd >/dev/null 2>&1 || appman -i --portable fd > /dev/null 2>&1
   local args=$@
   cmd=${args:=xargs rm -r -f}
   # -u matches find's walk: git-ignored and hidden entries are cleaned

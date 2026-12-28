@@ -28,9 +28,11 @@ function __install_bfg {
 
 
 if [ $_ != $0 ]; then
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
   # echo "Script is being sourced: list all functions"
-  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
+  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sd '\(\)' ''
 else
+  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
   # echo "Script is a subshell: execute last function"
-  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sed 's/()//' | tail -1) "$@"
+  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sd '\(\)' '' | tail -1) "$@"
 fi

@@ -32,9 +32,10 @@ function __rotate_find_preferred {
 
 
 function rotate {
+    command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
     local preferred=( $(__rotate_find_preferred) )
     local monitor=${preferred[0]}
-    local current=$(xrandr -q --verbose | grep ${monitor} | grep -v disconnected | sed -E 's/connected( primary)? //' | cut -d' ' -f4)
+    local current=$(xrandr -q --verbose | grep ${monitor} | grep -v disconnected | sd 'connected( primary)? ' '' | cut -d' ' -f4)
     ##local current=$(xrandr -q --verbose | grep ${monitor} | grep -v disconnected | sed -E 's/connected(//' | cut -d' ' -f4)
     case "${current}" in
         normal)   local next=left;;
@@ -44,7 +45,7 @@ function rotate {
         *)        local next=normal;;
     esac
     local mode=${1:-${next}}
-    local devices=$( xinput --list | grep -F Pen | sed -E 's/^.*id=([0-9]+).*$/\1/' )
+    local devices=$( xinput --list | grep -F Pen | sd '^.*id=([0-9]+).*$' '$1' )
     xrandr --output ${monitor} --rotate ${mode}
     for device in ${devices} ;do
         xinput --map-to-output ${device} ${monitor}
