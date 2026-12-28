@@ -1,0 +1,41 @@
+#!/bin/bash -eu
+
+## Vega/Vega-Lite chart rendering for the Emacs diagrams pipeline.
+
+function install_vega_vl_convert {
+  if ! which cargo >/dev/null 2>&1 ;then
+    echo "install_vega: cargo not on PATH -- install Rust first (mise use -g rust)" >&2
+    return 1
+  fi
+  which vl-convert >/dev/null 2>&1 || cargo install vl-convert --locked
+}
+
+function install_vega_shims {
+  local vlbin shimdir name
+  vlbin=$(command -v vl-convert) || return 0
+  shimdir=$(dirname "$vlbin")
+  for name in vl2svg vl2png; do
+    cat > "$shimdir/$name" <<EOF
+#!/bin/bash -eu
+## stdin/stdout shim for vega-view's legacy \`$name' command; see the
+## install_vega header.  Regenerated on every install_vega run.
+exec vl-convert $name -i /dev/stdin -o /dev/stdout
+EOF
+    chmod +x "$shimdir/$name"
+  done
+}
+
+function __install_vega {
+  self=$(readlink -f "${BASH_SOURCE[0]}"); dir=$(dirname $self)
+  grep -E "^function [a-zA-Z0-9]" $self | cut -d' ' -f2 | while read cmd ;do
+    $cmd $*
+  done
+}
+
+if [ $_ != $0 ]; then
+  # echo "Script is being sourced: list all functions"
+  grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//'
+else
+  # echo "Script is a subshell: execute last function"
+  $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sed 's/()//' | tail -1) "$@"
+fi

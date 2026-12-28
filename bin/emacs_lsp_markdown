@@ -1,7 +1,11 @@
 #!/bin/bash -eu
 
 function emacs_lsp_markdown {
-  bun install -g unified-language-server @mermaid-js/mermaid-cli && hash -r && which mmdc && mmdc --version
+  # remark-language-server is the console-script wrapper around
+  # unified-language-server (which itself ships no bin); it pulls the
+  # library in as a dependency.  mermaid-cli provides `mmdc' for
+  # mermaid-mode's exports.
+  bun install -g remark-language-server @mermaid-js/mermaid-cli && hash -r && which mmdc && mmdc --version
 }
 
 function __emacs_lsp_markdown {
