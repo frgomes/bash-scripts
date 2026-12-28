@@ -26,15 +26,17 @@ This is a bunch of shell scripts containing useful functions aiming to deliver i
 9. Provides a `history+`, a global history which is shared across all your `bash` sessions.
 
 
-
-
 ## Environment
 
-This library responds to user demands: the end user holds `.envrc` and `mise.toml`, not the library. `install+ <tool>` populates `mise.toml` under the directory the user chooses — the current one, or `-C <dir>` — and the library never decides that location, nor requires either file under any specific one. The user drives their creation and changes; the library reacts.
+This library responds to user demands like this:
 
-The global configuration, `~/.config/mise/config.toml`, is populated by `direnv+mise.sh` alone — nothing else.
+1. The end user holds `.envrc` and `mise.toml`, driving the creation and updates on these files; not the library.
+2. Script `bin/install+ <tool>` populates `mise.toml` under the current directory the user is in, or under a specific directory passed as argument `-C <dir>`.
+3. The library never decides the location of `mise.toml`, nor requires `mise.toml` under any specific location.
+4. The user drives their creation of `mise.toml` and changes on this file; the library just obey orders.
+5. The global configuration, `~/.config/mise/config.toml`, is populated by `direnv+mise.sh` alone. No other piece of code touches this file.
 
-This repository never requires `.envrc` or `mise.toml`: both are .gitignore(d), so a populated pair in the working tree stays the user's runtime artifact, never the tree's.
+This repository never requires `.envrc` or `mise.toml`: both are .gitignore(d). So, a populated pair in the working tree is nothing more than a temporary the user's runtime artifact.
 
 
 ## Quick demo
