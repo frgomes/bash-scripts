@@ -1,81 +1,166 @@
-#!/usr/bin/env python3
+#!/usr/bin/env bun
 
-import sys
-import os
-from typing import Tuple, List, TextIO
+// A bun script built entirely from builtin modules: the python3 original
+// becomes a single TypeScript file with no external dependencies. The
+// contract is preserved — the (line, col, "message") error lines, every
+// message on stdout, and the exit codes (0 even when errors are reported;
+// 1 for a missing or unreadable input).
+//
+// Two quirks of the python original are preserved deliberately:
+//
+//   - The pop on an empty stack. The original pops unconditionally after
+//     recording an "Unexpected closing" error, so an extra closer ends the
+//     run with "pop from empty list" — and that recorded error is therefore
+//     dead: written, then discarded by the throw. The stdin branch lets it
+//     escape raw (the original's traceback); the file branch catches it
+//     into "Error processing file: ...".
+//
+//   - The two input paths disagree on newlines, exactly as the python
+//     original did: open() applies universal newlines, where \r\n and lone
+//     \r are line separators, while the sys.stdin the original consumed
+//     splits on \n alone and keeps a lone \r as an ordinary character.
+//     The file branch normalizes before checking; the stdin branch does
+//     not, so each path reproduces its original line and column numbers.
+//
+// Documented drifts: python's strict utf-8 decoding rejects invalid bytes
+// where bun replaces them with U+FFFD; the runtimes' own texts differ (bun's
+// EISDIR message for python's "[Errno 21] Is a directory", bun's error frame
+// for python's traceback); and the usage line now names the command —
+// "Usage: parens <filename> OR cat file | parens" — where the original
+// printed "python check_parens.py", a name no file ever carried. Everything
+// the script itself writes matches byte for byte.
 
+import { existsSync, readFileSync, readSync } from "node:fs";
 
-def parens_check(file_obj: TextIO) -> List[Tuple[int, int, str]]:
-    """
-    Reads a file object line by line and checks for unbalanced parentheses.
+interface Frame {
+  char: string;
+  line: number;
+  col: number;
+}
 
-    Args:
-        file_obj: A file-like object (e.g., open file or sys.stdin).
+const OPENERS = "([{";
+const CLOSERS = ")]}";
+const MATCHER: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
 
-    Returns:
-        A list of tuples: (line_number, column_index, error_message).
-        If the list is empty, the input is balanced.
-    """
-    stack: List[Tuple[str, int, int]] = []
-    openers = '([{'
-    closers = ')]}'
-    matcher = {')': '(', ']': '[', '}': '{'}
-    errors = []
+// One error line, exactly the python print(tuple) shape: (line, col,
+// "message"). Every message embeds a single-quoted character, which
+// python's repr quotes with double quotes — JSON.stringify produces the
+// identical form.
+function formatError(line: number, col: number, message: string): string {
+  return `(${line}, ${col}, ${JSON.stringify(message)})`;
+}
 
-    # Iterate directly over the file object to handle large inputs efficiently
-    for line_num, line in enumerate(file_obj, start=1):
-        for col_idx, char in enumerate(line):
-            if char in openers:
-                stack.append((char, line_num, col_idx))
+// Reads text and checks for unbalanced parentheses. Returns the error
+// lines; an empty array means the input is balanced. The text must arrive
+// normalized by the caller — the file branch applies universal newlines,
+// the stdin branch does not (see the header).
+function parensCheck(text: string): string[] {
+  const stack: Frame[] = [];
+  const errors: string[] = [];
 
-            elif char in closers:
-                if not stack:
-                    # Case 1: Closing parenthesis with no opener
-                    errors.append((line_num, col_idx, f"Unexpected closing '{char}'"))
+  let lineNum = 0;
 
-                last_opener, _, _ = stack.pop()
-                if matcher[char] != last_opener:
-                    # Case 2: Mismatched closing parenthesis
-                    errors.append((line_num, col_idx, f"Expected closing for '{last_opener}' but found '{char}'"))
+  for (const line of text.split("\n")) {
+    lineNum++;
 
-    # Case 3: At the end of the file, check if anything is left open
-    for char, line, col in stack:
-        errors.append((line, col, f"Unclosed '{char}'"))
+    // Iterating the string walks code points, so column indices match
+    // python's for astral characters.
+    let col = 0;
 
-    return errors
+    for (const char of line) {
+      if (OPENERS.includes(char)) {
+        stack.push({ char, line: lineNum, col });
+      } else if (CLOSERS.includes(char)) {
+        if (stack.length === 0) {
+          // Case 1: Closing parenthesis with no opener — dead in the
+          // python original as well: the pop below always throws here, so
+          // the recorded error never reaches the output.
+          errors.push(
+            formatError(lineNum, col, `Unexpected closing '${char}'`),
+          );
+        }
 
+        const frame = stack.pop();
 
-def main():
-    """
-    Opens the input (file or stdin) and passes the file object to the logic function.
-    """
-    # 1. Check if a filename is provided
-    if len(sys.argv) > 1:
-        file_path = sys.argv[1]
-        if not os.path.exists(file_path):
-            print(f"Error: File '{file_path}' not found.")
-            sys.exit(1)
+        if (frame === undefined) {
+          throw new Error("pop from empty list");
+        }
 
-        try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                errors = parens_check(f)
-                for error in errors:
-                    print(error)
-        except Exception as e:
-            print(f"Error processing file: {e}")
-            sys.exit(1)
+        if (MATCHER[char] !== frame.char) {
+          // Case 2: Mismatched closing parenthesis
+          errors.push(
+            formatError(
+              lineNum,
+              col,
+              `Expected closing for '${frame.char}' but found '${char}'`,
+            ),
+          );
+        }
+      }
 
-    # 2. Check if data is piped from stdin
-    elif not sys.stdin.isatty():
-        errors = parens_check(sys.stdin)
-        for error in errors:
-            print(error)
+      col++;
+    }
+  }
 
-    # 3. No input provided
-    else:
-        print("Usage: python check_parens.py <filename> OR cat file | python check_parens.py")
-        sys.exit(0)
+  // Case 3: At the end of the file, check if anything is left open.
+  for (const frame of stack) {
+    errors.push(formatError(frame.line, frame.col, `Unclosed '${frame.char}'`));
+  }
 
+  return errors;
+}
 
-if __name__ == "__main__":
-    main()
+// The family's stdin reader — the same readStdinSync the other bun tools
+// carry.
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+const args = process.argv.slice(2);
+
+// 1. A filename was provided.
+if (args.length > 0) {
+  const filePath = args[0]!;
+
+  if (!existsSync(filePath)) {
+    console.log(`Error: File '${filePath}' not found.`);
+    process.exit(1);
+  }
+
+  try {
+    // Universal newlines, as python's open() applied them: \r\n and lone
+    // \r become line separators.
+    const text = readFileSync(filePath, "utf8").replace(/\r\n?/g, "\n");
+
+    for (const error of parensCheck(text)) {
+      console.log(error);
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(`Error processing file: ${message}`);
+    process.exit(1);
+  }
+}
+
+// 2. Data is piped from stdin. No try/catch here, as in the python
+// original: a pop on an empty stack escapes raw.
+else if (process.stdin.isTTY !== true) {
+  for (const error of parensCheck(readStdinSync())) {
+    console.log(error);
+  }
+}
+
+// 3. No input provided.
+else {
+  console.log("Usage: parens <filename> OR cat file | parens");
+  process.exit(0);
+}
+
+process.exit(0);
