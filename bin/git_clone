@@ -14,7 +14,7 @@ function git_clone {
     local url="${arg}"
     [[ $# == 0 ]] || shift
 
-    command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+    command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
     local prj=$(echo "$url" | sd ':' '\n' | tail -1)
 
     if [[ "${arg}" != "--" ]] ;then arg="${1:-.}" ;fi

@@ -28,11 +28,11 @@ function __install_avro_tools {
 
 
 if [ $_ != $0 ]; then
-  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
   # echo "Script is being sourced: list all functions"
   grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sd '\(\)' ''
 else
-  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
   # echo "Script is a subshell: execute last function"
   $(grep -E "^function __" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2  | sd '\(\)' '' | tail -1) "$@"
 fi

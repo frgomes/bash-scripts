@@ -15,7 +15,7 @@ function github_org_repositories {
     auth="-u ${token}:x-oauth-basic"
   fi
 
-  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
   local n=1
   while true ;do
     [[ -f $tmp ]] && rm $tmp

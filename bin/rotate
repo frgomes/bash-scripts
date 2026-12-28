@@ -32,7 +32,7 @@ function __rotate_find_preferred {
 
 
 function rotate {
-    command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+    command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
     local preferred=( $(__rotate_find_preferred) )
     local monitor=${preferred[0]}
     local current=$(xrandr -q --verbose | grep ${monitor} | grep -v disconnected | sd 'connected( primary)? ' '' | cut -d' ' -f4)

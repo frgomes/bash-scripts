@@ -5,7 +5,7 @@ function install_thunderbird_binaries {
   [[ ! -d "${DOWNLOADS:-${HOME}/Downloads}" ]] && mkdir -p "${DOWNLOADS:-${HOME}/Downloads}"
   local name=thunderbird
   local folder=thunderbird
-  command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
   local lang=$(echo $LANG | cut -d. -f1 | sd '_' '-')
   local hwarch=$(uname -m | tr '[:upper:]' '[:lower:]')
   local osarch=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -35,7 +35,7 @@ function __install_thunderbird {
 }
 
 
-command -v sd >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+command -v sd >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
 if [ "${BASH_SOURCE[0]}" != "$0" ]; then
   # echo "Script is being sourced: list all functions"
   grep -E "^function [a-zA-Z0-9]" $(readlink -f "${BASH_SOURCE[0]}") | cut -d' ' -f2 | sd '\(\)' ''

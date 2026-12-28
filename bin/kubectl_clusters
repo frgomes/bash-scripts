@@ -1,8 +1,8 @@
 #!/bin/bash -eu
 
 function __kubectl_clusters {
-  command -v jq  >/dev/null 2>&1 || appman -ia jq > /dev/null 2>&1
-  command -v sd  >/dev/null 2>&1 || appman -ia sd > /dev/null 2>&1
+  command -v jq  >/dev/null 2>&1 || appman -i jq > /dev/null 2>&1
+  command -v sd  >/dev/null 2>&1 || appman -i sd > /dev/null 2>&1
   cat ~/.kube/config | yaml2json | jq '.clusters[].name' | sd '"' ''
 }
 
