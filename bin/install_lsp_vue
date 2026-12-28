@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function install_lsp_vue {
-  npm install -g vls
+  bun install -g vls
 }
 
 function __install_lsp_vue {

@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function install_lsp_html {
-  npm install -g vscode-html-languageserver-bin 
+  bun install -g vscode-html-languageserver-bin 
 }
 
 function __install_lsp_html {

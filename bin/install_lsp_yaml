@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function install_lsp_yaml {
-  npm install -g yaml-language-server
+  bun install -g yaml-language-server
 }
 
 function __install_lsp_yaml {
