@@ -50,16 +50,15 @@ EOD
   fi
 }
 function __mise_create_user_global_locations {
-  # global location for NPM packages, but under the user space
-  [[ -d "${XDG_DATA_HOME}/npm-global" ]] || mkdir -p "${XDG_DATA_HOME}/npm-global"
+  # The prefix line: define it when missing — creating the file when it
+  # does not exist yet. Once defined, the file is left untouched: whatever
+  # an existing prefix= already says survives as-is.
   [[ -f ~/.npmrc ]] || touch ~/.npmrc
-  # The prefix line: fill it when missing, repair it when stale — a line
-  # predating the npm-global move would otherwise survive the boot chain.
-  if [[ $(grep "^prefix=" ~/.npmrc) == "prefix=${XDG_DATA_HOME}/npm-global" ]]; then
-    : # current — leave the file untouched (no mtime churn)
-  elif grep -q "^prefix=" ~/.npmrc; then
-    sed -i "s|^prefix=.*|prefix=${XDG_DATA_HOME}/npm-global|" ~/.npmrc
+  if grep -q "^prefix=" ~/.npmrc; then
+    : # prefix= already defined — leave the file untouched (no mtime churn)
   else
+    # global location for NPM packages, but under the user space
+    [[ -d "${XDG_DATA_HOME}/npm-global" ]] || mkdir -p "${XDG_DATA_HOME}/npm-global"
     echo "prefix=${XDG_DATA_HOME}/npm-global" >> ~/.npmrc
   fi
 }
