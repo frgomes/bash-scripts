@@ -71,26 +71,24 @@ __backup_files() {
         return
     fi
 
-    # -u matches find's walk: ignored and hidden entries are included.
-    # The exclusions match basenames exactly, the way find -name did;
-    # unlike find's directory-only prune, an excluded name also removes
-    # files carrying that name.
-    fd \
-        --absolute-path \
-        --print0 \
-        --type file \
-        --unrestricted \
-        --exclude .idea \
-        --exclude .hg \
-        --exclude .git \
-        --exclude .lib \
-        --exclude .venv \
-        --exclude node_modules \
-        --exclude target \
-        --exclude dist \
-        . "$resolved_path" |
-    while IFS= read -r -d '' absolute_path; do
-        printf '%s\0' "${absolute_path#/}"
+    find "$resolved_path" \
+        \( \
+            -type d \
+            \( \
+                -name '.idea'        -o \
+                -name '.hg'          -o \
+                -name '.git'         -o \
+                -name '.lib'         -o \
+                -name '.venv'        -o \
+                -name 'node_modules' -o \
+                -name 'target'       -o \
+                -name 'dist' \
+            \) \
+            -prune \
+        \) \
+        -o -type f -printf '%P\0' |
+    while IFS= read -r -d '' relative_path; do
+        printf '%s\0' "${resolved_path#/}/${relative_path}"
     done
 }
 
@@ -108,68 +106,80 @@ __backup_collect_files() {
     done
 }
 
-__backup_create_tar() {
-    local compression="$1"
-    local archive="$2"
-    local file_list="$3"
-
-    # The gz branch pipes through crabz rather than using tar's
-    # --use-compress-program: webi installs crabz under ~/.local/bin,
-    # and tar's AppArmor profile on openSUSE denies compress-program
-    # children outside /usr. Running crabz from this shell instead of
-    # from tar's child works on every system.
-    if [[ "$compression" == "gz" ]]; then
-        tar \
-            --create \
-            --preserve-permissions \
-            --directory=/ \
-            --null \
-            --verbatim-files-from \
-            --files-from="$file_list" |
-            crabz -o "$archive"
-        return
-    fi
-
-    local algorithm=gzip
-
-    case "$compression" in
-        bz2) algorithm="bzip2";;
-        xz) algorithm="xz";;
-    esac
-
-    tar \
-        --create \
-        --preserve-permissions \
-        --file="$archive" \
-        --directory=/ \
-        --null \
-        --verbatim-files-from \
-        "--${algorithm}" \
-        --files-from="$file_list"
-}
-
-__backup_create_zip() {
+# Create the archive with webi's archiver (`arc`), which handles every
+# format — tar.gz, tar.bz2, tar.xz and zip — through one binary, replacing
+# tar, gzip, bzip2, xz and zip.
+__backup_create_arc() {
     local archive="$1"
     local file_list="$2"
+    local staging
     local file
-    local files_added=0
+    local status=0
+    local expected
+    local archived
+    local -a arc_args
 
-    rm -f -- "$archive"
+    # `arc archive` stores explicit file arguments by basename alone, losing
+    # every directory level, while a directory argument recurses but keeps
+    # structure only relative to that directory. Mirror the collected files
+    # into a staging directory — hard links where possible, preserving
+    # copies across filesystems — and archive from inside it, so member
+    # names keep their root-relative paths. Directory entries and a
+    # conventional "./" root entry now appear in the listing; archiver has
+    # no way to skip them.
+    staging="$(mktemp -d -- "${BACKUP_ROOT}/.arc-staging-XXXXXXXX")"
 
-    # `zip -@` uses newline-delimited input and is unsafe for filenames
-    # containing newlines. Read the NUL-delimited list and pass each filename
-    # to zip individually.
+    # A file that cannot be staged is reported and the run still fails at
+    # the end, the way tar reports errors and continues; cleanup below must
+    # survive either way, so failures are captured instead of aborting.
     while IFS= read -r -d '' file; do
-        (
-            cd /
-            zip -q "$archive" -- "$file"
-        )
+        # The same file may appear twice in the list; link it once.
+        if [[ -e "$staging/$file" ]]; then
+            continue
+        fi
 
-        files_added=1
+        if [[ "$file" == */* ]]; then
+            mkdir -p -- "$staging/${file%/*}" || status=$?
+        fi
+
+        ln -- "/$file" "$staging/$file" 2>/dev/null ||
+            cp -a -- "/$file" "$staging/$file" ||
+            status=$?
     done <"$file_list"
 
-    if (( files_added == 0 )); then
-        printf 'No eligible files were found.\n' >&2
+    arc_args=(-folder-safe=false -overwrite)
+
+    # archiver forwards its default level (-1) to bzip2, which rejects it;
+    # 9 is bzip2's own default and GNU tar's.
+    if [[ "$archive" == *.tar.bz2 ]]; then
+        arc_args+=(-level 9)
+    fi
+
+    arc_args+=(archive "$archive" .)
+
+    (
+        cd -- "$staging"
+        arc "${arc_args[@]}"
+    ) || status=$?
+
+    rm -rf -- "$staging"
+
+    if (( status != 0 )); then
+        return "$status"
+    fi
+
+    # arc logs entries it could not read and still exits 0, so verify the
+    # count: every collected file must be an entry of the archive.
+    expected="$(sort -z --unique <"$file_list" | tr -cd '\0' | wc -c)"
+
+    archived="$(
+        arc ls "$archive" |
+            awk -F'\t' 'NF > 1 && $NF !~ /\/$/ { n++ } END { print n + 0 }'
+    )"
+
+    if (( archived != expected )); then
+        printf 'backup: archived %s of %s files\n' \
+            "$archived" "$expected" >&2
         return 1
     fi
 }
@@ -329,27 +339,9 @@ backup() {
         fi
     done
 
-    command -v fd       >/dev/null 2>&1 || curl -sS https://webinstall.dev/fd | bash
-    command -v readlink >/dev/null 2>&1 || apt+ install coreutils
-    command -v mktemp   >/dev/null 2>&1 || apt+ install coreutils
-
-    case "$compression" in
-        gz)
-            command -v tar   >/dev/null 2>&1 || apt+ install tar
-            command -v crabz >/dev/null 2>&1 || curl -sS https://webinstall.dev/crabz | bash
-            ;;
-        bz2)
-            command -v tar   >/dev/null 2>&1 || apt+ install tar
-            command -v bzip2 >/dev/null 2>&1 || apt+ install bzip2
-            ;;
-        xz)
-            command -v tar >/dev/null 2>&1 || apt+ install tar
-            command -v xz  >/dev/null 2>&1 || curl -sS https://webinstall.dev/xz | bash
-            ;;
-        zip)
-            command -v zip >/dev/null 2>&1 || apt+ install zip
-            ;;
-    esac
+    # Every format goes through webi's archiver (arc), so this is
+    # unconditional.
+    command -v arc >/dev/null 2>&1 || curl -sS https://webinstall.dev/arc | bash
 
     destination="${BACKUP_ROOT}/${destination_name}"
     mkdir -p -- "$destination"
@@ -373,14 +365,7 @@ backup() {
         return 1
     fi
 
-    case "$compression" in
-        gz|bz2|xz)
-            __backup_create_tar "$compression" "$archive" "$file_list"
-            ;;
-        zip)
-            __backup_create_zip "$archive" "$file_list"
-            ;;
-    esac
+    __backup_create_arc "$archive" "$file_list"
 
     printf '%s\n' "$archive"
 }
