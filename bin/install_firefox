@@ -10,7 +10,6 @@ function install_firefox_binaries {
   local file="${DOWNLOADS:=${HOME}/Downloads}"/firefox-161.0.1.tar.xz
 
   if [ ! -e "${file}" ] ;then
-    command -v curl >/dev/null 2>&1 || apt+ install curl
     curl "${url}" -o "${file}"
   fi
 
