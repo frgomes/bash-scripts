@@ -90,12 +90,15 @@ function __mise_install_user_global_applications {
   RESERVED_PATH_CS_APPS="${XDG_DATA_HOME}/coursier/bin"
 
   # Export PATH giving precedence first to Rust, then JS/TS ecosystem, then Python ecosystem, then reserved entries.
+  # The block goes BEFORE $PATH — prepended, so the mise-installed toolchains win
+  # over any distro binary of the same name (a distro that ships /usr/bin/python3
+  # must not shadow the global python@3.15 this chain installs).
   PATH_RUST="${XDG_DATA_HOME}/mise/installs/rust/stable"
   PATH_BUN="${XDG_DATA_HOME}/mise/installs/bun/global/bin"
   PATH_NODE="${XDG_DATA_HOME}/mise/installs/node/global/bin"
   PATH_UV="${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins"
   PATH_PYTHON="${XDG_DATA_HOME}/mise/installs/python/global/bin"
-  export PATH="${PATH}:${PATH_RUST}:${PATH_BUN}:${PATH_NODE}:${PATH_UV}:${PATH_PYTHON}:${RESERVED_PATH_BUN}:${RESERVED_PATH_NODE}:${RESERVED_PATH_JAVA}:${RESERVED_PATH_CS}:${RESERVED_PATH_CS_APPS}"
+  export PATH="${PATH_RUST}:${PATH_BUN}:${PATH_NODE}:${PATH_UV}:${PATH_PYTHON}:${RESERVED_PATH_BUN}:${RESERVED_PATH_NODE}:${RESERVED_PATH_JAVA}:${RESERVED_PATH_CS}:${RESERVED_PATH_CS_APPS}:${PATH}"
 }
 __appman_install
 __mise_direnv_install
