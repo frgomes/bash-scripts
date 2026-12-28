@@ -62,25 +62,32 @@ function __mise_create_user_global_locations {
   else
     echo "prefix=${XDG_DATA_HOME}/npm-global" >> ~/.npmrc
   fi
-  export PATH="${PATH}:${XDG_CACHE_HOME}/.bun/bin:${XDG_DATA_HOME}/npm-global/bin"
 }
 function __mise_install_user_global_applications {
-  for core in rust@stable uv@latest bun@latest node@lts ;do
+  ## NOTE: Packages java@lts and coursier@latest ARE NOT INSTALLED HERE.
+  ## NOTE: Installation scripts elsewhere dependent on the Java ecosystem must make sure that `java` and `coursier` are installed globally.
+  ## NOTE: $ [[ $(command -v java) ]] || mise use -g java@lts
+  ## NOTE: $ [[ $(command -v cs) ]] || mise use -g coursier@latest
+  for core in rust@stable bun@latest node@lts uv@latest python@3.15 ;do
     "${XDG_DATA_HOME}/../bin/mise" use -g ${core}
   done
 
-  ## We do not install java globally; we do not install coursier globally; but we reserve the PATH for them.
+  ## Reserved folder for applications installed by bun and node
+  RESERVED_PATH_BUN="${XDG_CACHE_HOME}/.bun/bin"
+  RESERVED_PATH_NODE="${XDG_DATA_HOME}/npm-global/bin"
+
+  ## We do not install java globally; we do not install coursier globally; but we reserve PATH entries for them.
   RESERVED_PATH_JAVA="${XDG_DATA_HOME}/mise/installs/java/global/bin"
   RESERVED_PATH_CS="${XDG_DATA_HOME}/mise/installs/coursier/global/bin"
   RESERVED_PATH_CS_APPS="${XDG_DATA_HOME}/coursier/bin"
 
-  ## Installation scripts which depend on `cs` (coursier) must make sure that `java` and `coursier` are installed globally, in case specific versions are not installed.
-  # [[ $(command -v java) ]] || mise use -g java@lts
-  # [[ $(command -v cs) ]] || mise use -g coursier@latest
-
-  # Export PATH with reserved entries for java@lts and coursier@latest, plus
-  # the coursier launcher directory where cs install/bootstrap drop the apps.
-  export PATH="${PATH}:${XDG_DATA_HOME}/mise/installs/rust/stable:${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins:${XDG_DATA_HOME}/mise/installs/bun/global/bin:${XDG_DATA_HOME}/mise/installs/node/global/bin:${RESERVED_PATH_JAVA}:${RESERVED_PATH_CS}:${RESERVED_PATH_CS_APPS}"
+  # Export PATH giving precedence first to Rust, then JS/TS ecosystem, then Python ecosystem, then reserved entries.
+  PATH_RUST="${XDG_DATA_HOME}/mise/installs/rust/stable"
+  PATH_BUN="${XDG_DATA_HOME}/mise/installs/bun/global/bin"
+  PATH_NODE="${XDG_DATA_HOME}/mise/installs/node/global/bin"
+  PATH_UV="${XDG_DATA_HOME}/mise/installs/uv/global/.mise-bins"
+  PATH_PYTHON="${XDG_DATA_HOME}/mise/installs/python/global/bin"
+  export PATH="${PATH}:${PATH_RUST}:${PATH_BUN}:${PATH_NODE}:${PATH_UV}:${PATH_PYTHON}:${RESERVED_PATH_BUN}:${RESERVED_PATH_NODE}:${RESERVED_PATH_JAVA}:${RESERVED_PATH_CS}:${RESERVED_PATH_CS_APPS}"
 }
 __mise_direnv_install
 __mise_install
