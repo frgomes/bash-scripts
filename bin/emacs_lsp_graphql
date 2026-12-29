@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function emacs_lsp_graphql {
-  bun install -g graphql-language-service-cli
+  npm install -g graphql-language-service-cli
 }
 
 function __emacs_lsp_graphql {

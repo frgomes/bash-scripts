@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function emacs_lsp_css {
-  bun install -g vscode-css-languageserver-bin
+  npm install -g vscode-css-languageserver-bin
 }
 
 function __emacs_lsp_css {

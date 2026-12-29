@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function emacs_lsp_purescript {
-  bun install -g purescript-language-server
+  npm install -g purescript-language-server
 }
 
 function __emacs_lsp_purescript {

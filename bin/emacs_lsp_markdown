@@ -5,7 +5,7 @@ function emacs_lsp_markdown {
   # unified-language-server (which itself ships no bin); it pulls the
   # library in as a dependency.  mermaid-cli provides `mmdc' for
   # mermaid-mode's exports.
-  bun install -g remark-language-server @mermaid-js/mermaid-cli && hash -r && which mmdc && mmdc --version
+  npm install -g remark-language-server @mermaid-js/mermaid-cli && hash -r && which mmdc && mmdc --version
 }
 
 function __emacs_lsp_markdown {

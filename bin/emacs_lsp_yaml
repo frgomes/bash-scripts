@@ -1,7 +1,7 @@
 #!/bin/bash -eu
 
 function emacs_lsp_yaml {
-  bun install -g yaml-language-server
+  npm install -g yaml-language-server
 }
 
 function __emacs_lsp_yaml {
