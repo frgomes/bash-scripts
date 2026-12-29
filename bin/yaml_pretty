@@ -1,0 +1,229 @@
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
+import { YAML } from "bun";
+
+interface Options {
+  indent: number;
+  sortKeys: boolean;
+  inputs: string[];
+}
+
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: yaml_pretty [-i <spaces>] [-s] [-h] [file ... | -]\n" +
+    "  -i, --indent <n>   Indentation spaces (default: 2, max: 10)\n" +
+    "  -s, --sort-keys    Recursively sort object keys before formatting\n" +
+    "  -h, --help         Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
+
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let indent = 2;
+  let sortKeys = false;
+  const inputs: string[] = [];
+  let endOfOptions = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      inputs.push(arg);
+      continue;
+    }
+
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
+
+    if (arg === "-s" || arg === "--sort-keys") {
+      sortKeys = true;
+      continue;
+    }
+
+    if (arg === "-i" || arg === "--indent") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("yaml_pretty: option -i requires an argument");
+        return { exit: 2 };
+      }
+      const parsed = Number.parseInt(next, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== next) {
+        console.error("yaml_pretty: -i must be an integer between 0 and 10");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("--indent=")) {
+      const val = arg.slice("--indent=".length);
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== val) {
+        console.error("yaml_pretty: --indent must be an integer between 0 and 10");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("-i") && arg.length > 2) {
+      const val = arg.slice(2);
+      const parsed = Number.parseInt(val, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== val) {
+        console.error("yaml_pretty: -i must be an integer between 0 and 10");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("-") && arg.length > 2 && !arg.startsWith("--")) {
+      for (let j = 1; j < arg.length; j++) {
+        const flag = arg[j]!;
+        if (flag === "s") {
+          sortKeys = true;
+        } else if (flag === "h") {
+          printUsage("stdout");
+          return { exit: 0 };
+        } else {
+          console.error(`yaml_pretty: unknown option: -${flag}`);
+          printUsage("stderr");
+          return { exit: 2 };
+        }
+      }
+      continue;
+    }
+
+    console.error(`yaml_pretty: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    indent,
+    sortKeys,
+    inputs: inputs.length === 0 ? ["-"] : inputs,
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      sorted[key] = sortValue(record[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function reindentYaml(yamlText: string, indent: number): string {
+  if (indent === 2 || yamlText.length === 0) {
+    return yamlText;
+  }
+
+  const lines = yamlText.split("\n");
+  const out = lines.map((line) => {
+    const match = /^( +)(.*)$/.exec(line);
+    if (!match) {
+      return line;
+    }
+    const spaces = match[1]!.length;
+    const rest = match[2]!;
+    if (spaces % 2 !== 0) {
+      return line;
+    }
+    const level = spaces / 2;
+    return `${" ".repeat(level * indent)}${rest}`;
+  });
+  return out.join("\n");
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { indent, sortKeys, inputs } = parsedArgs;
+let exitCode = 0;
+let emittedAny = false;
+
+for (const source of inputs) {
+  let raw: string;
+  try {
+    raw = readInput(source);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`yaml_pretty: ${source}: ${message}`);
+    exitCode = Math.max(exitCode, 2);
+    continue;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = YAML.parse(raw);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`yaml_pretty: ${source}: invalid YAML: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+    continue;
+  }
+
+  const prepared = sortKeys ? sortValue(parsed) : parsed;
+
+  try {
+    const serialized = YAML.stringify(prepared);
+    if (serialized === undefined) {
+      console.error(`yaml_pretty: ${source}: value cannot be represented as YAML`);
+      exitCode = Math.max(exitCode, 1);
+      continue;
+    }
+    const formatted = reindentYaml(
+      serialized.endsWith("\n") ? serialized : `${serialized}\n`,
+      indent,
+    );
+    if (emittedAny && inputs.length > 1) {
+      process.stdout.write(`---\n${formatted}`);
+    } else {
+      process.stdout.write(formatted);
+    }
+    emittedAny = true;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`yaml_pretty: ${source}: YAML formatting error: ${message}`);
+    exitCode = Math.max(exitCode, 1);
+  }
+}
+
+process.exit(exitCode);

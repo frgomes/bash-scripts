@@ -1,63 +1,182 @@
-#!/usr/bin/env bash
-set -eu
+#!/usr/bin/env bun
+import { readFileSync, readSync } from "node:fs";
 
-usage() {
-  printf 'Usage: %s [-i spaces] [file.json | -]\n' "${0##*/}" >&2
-  exit 2
+interface Options {
+  indent: number | string;
+  sortKeys: boolean;
+  input: string;
 }
 
-if ! command -v bun >/dev/null 2>&1; then
-  printf 'error: bun not found in PATH\n' >&2
-  exit 2
-fi
+function printUsage(stream: "stdout" | "stderr" = "stderr"): void {
+  const text =
+    "Usage: json_pretty [-i <spaces|tab>] [-s] [-h] [file | -]\n" +
+    "  -i, --indent <n|tab>  Indentation spaces (0-10) or 'tab' (default: 2)\n" +
+    "  -s, --sort-keys       Recursively sort object keys before formatting\n" +
+    "  -h, --help            Show this help message\n";
+  if (stream === "stdout") {
+    process.stdout.write(text);
+  } else {
+    process.stderr.write(text);
+  }
+}
 
-indent="2"
-while getopts ":i:" opt; do
-  case "$opt" in
-    i) indent="$OPTARG" ;;
-    *) usage ;;
-  esac
-done
-shift "$((OPTIND - 1))"
+function parseIndent(raw: string): number | string | null {
+  if (raw === "tab") {
+    return "\t";
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10 || String(parsed) !== raw) {
+    return null;
+  }
+  return parsed;
+}
 
-if [ "$#" -gt 1 ]; then
-  usage
-fi
+function parseArgs(argv: string[]): Options | { exit: number } {
+  let indent: number | string = 2;
+  let sortKeys = false;
+  const positional: string[] = [];
+  let endOfOptions = false;
 
-case "$indent" in
-  ''|*[!0-9]*)
-    printf 'error: indent must be a non-negative integer\n' >&2
-    exit 2
-    ;;
-esac
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
 
-target="${1:--}"
-tmp_file=""
+    if (endOfOptions || arg === "-" || !arg.startsWith("-") || arg === "--") {
+      if (arg === "--" && !endOfOptions) {
+        endOfOptions = true;
+        continue;
+      }
+      positional.push(arg);
+      continue;
+    }
 
-if [ "$target" = "-" ]; then
-  tmp_file="$(mktemp "${TMPDIR:-/tmp}/json-fmt.XXXXXX")"
-  cat >"$tmp_file"
-  input_file="$tmp_file"
-else
-  if [ ! -f "$target" ]; then
-    printf 'error: file not found: %s\n' "$target" >&2
-    exit 2
-  fi
-  input_file="$target"
-fi
+    if (arg === "-h" || arg === "--help") {
+      printUsage("stdout");
+      return { exit: 0 };
+    }
 
-bun - "$input_file" "$indent" <<'EOF'
-import { readFileSync } from "node:fs";
+    if (arg === "-s" || arg === "--sort-keys") {
+      sortKeys = true;
+      continue;
+    }
 
-const filePath = process.argv[2];
-const indent = Number.parseInt(process.argv[3] ?? "2", 10);
+    if (arg === "-i" || arg === "--indent") {
+      const next = argv[++i];
+      if (!next) {
+        console.error("json_pretty: option -i requires an argument");
+        return { exit: 2 };
+      }
+      const parsed = parseIndent(next);
+      if (parsed === null) {
+        console.error("json_pretty: -i must be an integer between 0 and 10, or 'tab'");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("--indent=")) {
+      const val = arg.slice("--indent=".length);
+      const parsed = parseIndent(val);
+      if (parsed === null) {
+        console.error("json_pretty: --indent must be an integer between 0 and 10, or 'tab'");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("-i") && arg.length > 2) {
+      const val = arg.slice(2);
+      const parsed = parseIndent(val);
+      if (parsed === null) {
+        console.error("json_pretty: -i must be an integer between 0 and 10, or 'tab'");
+        return { exit: 2 };
+      }
+      indent = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("-") && arg.length > 2 && !arg.startsWith("--")) {
+      for (let j = 1; j < arg.length; j++) {
+        const flag = arg[j]!;
+        if (flag === "s") {
+          sortKeys = true;
+        } else if (flag === "h") {
+          printUsage("stdout");
+          return { exit: 0 };
+        } else {
+          console.error(`json_pretty: unknown option: -${flag}`);
+          printUsage("stderr");
+          return { exit: 2 };
+        }
+      }
+      continue;
+    }
+
+    console.error(`json_pretty: unknown option: ${arg}`);
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  if (positional.length > 1) {
+    console.error("json_pretty: expected at most one input file or '-'");
+    printUsage("stderr");
+    return { exit: 2 };
+  }
+
+  return {
+    indent,
+    sortKeys,
+    input: positional[0] ?? "-",
+  };
+}
+
+function readStdinSync(): string {
+  const chunks: Uint8Array[] = [];
+  const buf = new Uint8Array(64 * 1024);
+  while (true) {
+    const bytesRead = readSync(0, buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    chunks.push(buf.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function readInput(source: string): string {
+  if (source === "-") {
+    return readStdinSync();
+  }
+  return readFileSync(source, "utf8");
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      sorted[key] = sortValue(record[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+const parsedArgs = parseArgs(process.argv.slice(2));
+if ("exit" in parsedArgs) {
+  process.exit(parsedArgs.exit);
+}
+
+const { indent, sortKeys, input } = parsedArgs;
 
 let raw: string;
 try {
-  raw = readFileSync(filePath, "utf8");
+  raw = readInput(input);
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);
-  console.error(`io error: ${message}`);
+  console.error(`json_pretty: ${input}: ${message}`);
   process.exit(2);
 }
 
@@ -66,13 +185,22 @@ try {
   parsed = JSON.parse(raw);
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);
-  console.error(`invalid json: ${message}`);
+  console.error(`json_pretty: ${input}: invalid JSON: ${message}`);
   process.exit(1);
 }
 
-process.stdout.write(`${JSON.stringify(parsed, null, indent)}\n`);
-EOF
+const prepared = sortKeys ? sortValue(parsed) : parsed;
 
-if [ "$target" = "-" ]; then
-  rm -f "$tmp_file"
-fi
+try {
+  const formatted = JSON.stringify(prepared, null, indent);
+  if (formatted === undefined) {
+    console.error(`json_pretty: ${input}: value cannot be represented as JSON`);
+    process.exit(1);
+  }
+  process.stdout.write(`${formatted}\n`);
+  process.exit(0);
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`json_pretty: ${input}: JSON serialization error: ${message}`);
+  process.exit(1);
+}

@@ -1,0 +1,505 @@
+#!/usr/bin/env bun
+
+type ProfileName = "xml" | "svg";
+
+interface FormatProfile {
+  maxLineWidth: number;
+  indentSize: number;
+  preserveWhitespaceTags: Set<string>;
+  rawTextTags: Set<string>;
+  priorityAttributes: string[];
+  multilineAttributes: Set<string>;
+  wrapPathData: boolean;
+  sortAttributes: boolean;
+  selfCloseEmpty: boolean;
+}
+
+interface CliOptions {
+  files: string[];
+  profile?: ProfileName;
+  check: boolean;
+  write: boolean;
+  precision?: number;
+  maxLineWidth?: number;
+  indentSize?: number;
+}
+
+type DomNode =
+  | { kind: "declaration"; raw: string }
+  | { kind: "pi"; target: string; body: string }
+  | { kind: "comment"; text: string }
+  | { kind: "cdata"; text: string }
+  | { kind: "text"; text: string }
+  | {
+      kind: "element";
+      name: string;
+      attrs: [string, string][];
+      children: DomNode[];
+      parent: DomElement | null;
+    };
+
+type DomElement = Extract<DomNode, { kind: "element" }>;
+
+interface DomDocument {
+  children: DomNode[];
+  rootElement: DomElement | null;
+}
+
+const PROFILES: Record<ProfileName, FormatProfile> = {
+  xml: {
+    maxLineWidth: 100,
+    indentSize: 2,
+    preserveWhitespaceTags: new Set(),
+    rawTextTags: new Set(),
+    priorityAttributes: ["id"],
+    multilineAttributes: new Set(),
+    wrapPathData: false,
+    sortAttributes: false,
+    selfCloseEmpty: true,
+  },
+  svg: {
+    maxLineWidth: 100,
+    indentSize: 2,
+    preserveWhitespaceTags: new Set(["text", "tspan", "textPath"]),
+    rawTextTags: new Set(["style", "script"]),
+    priorityAttributes: ["xmlns", "id", "class", "viewBox", "width", "height"],
+    multilineAttributes: new Set(["d", "points", "transform"]),
+    wrapPathData: true,
+    sortAttributes: true,
+    selfCloseEmpty: true,
+  },
+};
+
+function printUsage(exitCode = 0): never {
+  const usage = `Usage: xml_pretty [options] [file...]
+
+Format XML and SVG files (or stdin) using a DOM tree and formatting profiles.
+
+Options:
+  -h, --help             Show this help message and exit
+  -w, --write            Write formatted output back to files in place
+      --check            Exit with status 1 if any input needs formatting
+      --profile <name>   Formatting profile: xml | svg (auto-detected if omitted)
+      --precision <n>    Round numeric SVG/XML attributes to n decimal places
+      --max-width <n>    Target maximum line width before wrapping attributes
+      --indent <n>       Indentation width in spaces (default: 2)
+
+Examples:
+  xml_pretty --check assets/diagram.svg
+  xml_pretty --profile svg --precision 2 --write assets/*.svg
+  cat config.xml | xml_pretty --profile xml --max-width 120
+`;
+  if (exitCode === 0) {
+    process.stdout.write(usage);
+  } else {
+    process.stderr.write(usage);
+  }
+  process.exit(exitCode);
+}
+
+function localName(tagName: string): string {
+  const idx = tagName.indexOf(":");
+  return idx === -1 ? tagName : tagName.slice(idx + 1);
+}
+
+function parseAttributes(rawAttrs: string): [string, string][] {
+  const attrs: [string, string][] = [];
+  const attrRegex = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
+  let match: RegExpExecArray | null;
+  while ((match = attrRegex.exec(rawAttrs)) !== null) {
+    const name = match[1];
+    if (!name) continue;
+    attrs.push([name, match[2] ?? match[3] ?? ""]);
+  }
+  return attrs;
+}
+
+function parseXmlDom(input: string): DomDocument {
+  const doc: DomDocument = { children: [], rootElement: null };
+  const stack: DomElement[] = [];
+
+  const appendNode = (node: DomNode) => {
+    const parent = stack[stack.length - 1];
+    if (parent) {
+      if (node.kind === "element") node.parent = parent;
+      parent.children.push(node);
+    } else {
+      doc.children.push(node);
+      if (node.kind === "element" && !doc.rootElement) {
+        doc.rootElement = node;
+      }
+    }
+  };
+
+  let i = 0;
+  const len = input.length;
+
+  while (i < len) {
+    const lt = input.indexOf("<", i);
+    if (lt === -1) {
+      appendNode({ kind: "text", text: input.slice(i) });
+      break;
+    }
+
+    if (lt > i) {
+      appendNode({ kind: "text", text: input.slice(i, lt) });
+    }
+
+    if (input.startsWith("<!--", lt)) {
+      const end = input.indexOf("-->", lt + 4);
+      if (end === -1) throw new Error("Unterminated XML comment");
+      appendNode({ kind: "comment", text: input.slice(lt + 4, end) });
+      i = end + 3;
+      continue;
+    }
+
+    if (input.startsWith("<![CDATA[", lt)) {
+      const end = input.indexOf("]]>", lt + 9);
+      if (end === -1) throw new Error("Unterminated CDATA section");
+      appendNode({ kind: "cdata", text: input.slice(lt + 9, end) });
+      i = end + 3;
+      continue;
+    }
+
+    if (input.startsWith("<?xml", lt) && /\s/.test(input[lt + 5] ?? "")) {
+      const end = input.indexOf("?>", lt + 5);
+      if (end === -1) throw new Error("Unterminated XML declaration");
+      appendNode({ kind: "declaration", raw: input.slice(lt, end + 2) });
+      i = end + 2;
+      continue;
+    }
+
+    if (input.startsWith("<?", lt)) {
+      const end = input.indexOf("?>", lt + 2);
+      if (end === -1) throw new Error("Unterminated processing instruction");
+      const body = input.slice(lt + 2, end).trim();
+      const spaceIdx = body.search(/\s/);
+      const target = spaceIdx === -1 ? body : body.slice(0, spaceIdx);
+      const rest = spaceIdx === -1 ? "" : body.slice(spaceIdx).trim();
+      appendNode({ kind: "pi", target, body: rest });
+      i = end + 2;
+      continue;
+    }
+
+    if (input.startsWith("</", lt)) {
+      const end = input.indexOf(">", lt + 2);
+      if (end === -1) throw new Error("Unterminated closing tag");
+      const closeName = input.slice(lt + 2, end).trim();
+      const openEl = stack.pop();
+      if (!openEl) throw new Error(`Unexpected closing tag </${closeName}>`);
+      if (openEl.name !== closeName) {
+        throw new Error(`Mismatched tag: <${openEl.name}> closed by </${closeName}>`);
+      }
+      i = end + 1;
+      continue;
+    }
+
+    let quote: string | null = null;
+    let end = -1;
+    for (let j = lt + 1; j < len; j++) {
+      const ch = input[j];
+      if (quote) {
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        end = j;
+        break;
+      }
+    }
+    if (end === -1) throw new Error("Unterminated opening tag");
+
+    const inner = input.slice(lt + 1, end);
+    const selfClosing = /\/\s*$/.test(inner);
+    const cleaned = selfClosing ? inner.replace(/\/\s*$/, "") : inner;
+    const nameMatch = cleaned.match(/^([^\s/]+)/);
+    if (!nameMatch) throw new Error("Malformed opening tag");
+
+    const name = nameMatch[1];
+    const attrs = parseAttributes(cleaned.slice(name.length));
+    const el: DomElement = {
+      kind: "element",
+      name,
+      attrs,
+      children: [],
+      parent: null,
+    };
+
+    appendNode(el);
+    if (!selfClosing) {
+      stack.push(el);
+    }
+    i = end + 1;
+  }
+
+  if (stack.length > 0) {
+    throw new Error(`Unclosed element <${stack[stack.length - 1].name}>`);
+  }
+
+  return doc;
+}
+
+function detectProfile(doc: DomDocument, explicit?: ProfileName): ProfileName {
+  if (explicit) return explicit;
+  const root = doc.rootElement;
+  if (!root) return "xml";
+  const xmlns = root.attrs.find(([k]) => k === "xmlns")?.[1];
+  if (localName(root.name) === "svg" || xmlns === "http://www.w3.org/2000/svg") {
+    return "svg";
+  }
+  return "xml";
+}
+
+function roundNumbers(value: string, precision: number): string {
+  const factor = 10 ** precision;
+  return value.replace(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi, (num) => {
+    const parsed = Number(num);
+    if (!Number.isFinite(parsed)) return num;
+    const rounded = Math.round(parsed * factor) / factor;
+    return Object.is(rounded, -0) ? "0" : String(rounded);
+  });
+}
+
+function wrapPathData(d: string, indent: string): string {
+  const normalized = d.replace(/\s+/g, " ").trim();
+  const commands = normalized.match(/[a-zA-Z][^a-zA-Z]*/g);
+  if (!commands || commands.length <= 1) return normalized;
+  const closeIndent = indent.length >= 2 ? indent.slice(2) : "";
+  return `\n${indent}${commands.map((c) => c.trim()).join(`\n${indent}`)}\n${closeIndent}`;
+}
+
+function escapeAttr(val: string): string {
+  return val.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function sortAttributes(attrs: [string, string][], profile: FormatProfile): [string, string][] {
+  if (!profile.sortAttributes) return attrs;
+  const rank = (name: string): number => {
+    if (name === "xmlns") return -20;
+    if (name.startsWith("xmlns:")) return -19;
+    const idx = profile.priorityAttributes.indexOf(name);
+    return idx === -1 ? 100 : idx;
+  };
+  return [...attrs].sort(([a], [b]) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b);
+  });
+}
+
+function hasInheritedXmlSpacePreserve(el: DomElement): boolean {
+  let cur: DomElement | null = el;
+  while (cur) {
+    const val = cur.attrs.find(([k]) => k === "xml:space")?.[1];
+    if (val === "preserve") return true;
+    if (val === "default") return false;
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function serializeElement(
+  el: DomElement,
+  profile: FormatProfile,
+  cli: CliOptions,
+  depth: number,
+  inheritedPreserve: boolean,
+): string {
+  const local = localName(el.name);
+  const preserveSpace =
+    hasInheritedXmlSpacePreserve(el) || profile.preserveWhitespaceTags.has(local);
+  const isRawText = profile.rawTextTags.has(local);
+  const indent = " ".repeat(depth * profile.indentSize);
+
+  const orderedAttrs = sortAttributes(el.attrs, profile);
+  const formattedAttrs = orderedAttrs.map(([k, v]) => {
+    let val = v;
+    if (
+      cli.precision !== undefined &&
+      !val.startsWith("data:") &&
+      (profile.multilineAttributes.has(k) ||
+        ["x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "viewBox"].includes(k))
+    ) {
+      val = roundNumbers(val, cli.precision);
+    }
+    if (
+      k === "d" &&
+      profile.wrapPathData &&
+      !preserveSpace &&
+      val.length > profile.maxLineWidth
+    ) {
+      val = wrapPathData(val, " ".repeat((depth + 2) * profile.indentSize));
+    }
+    return `${k}="${escapeAttr(val)}"`;
+  });
+
+  const isEmpty = el.children.length === 0;
+  const closeSuffix = isEmpty && profile.selfCloseEmpty ? "/>" : ">";
+  const singleLineOpen =
+    formattedAttrs.length === 0
+      ? `<${el.name}${closeSuffix}`
+      : `<${el.name} ${formattedAttrs.join(" ")}${closeSuffix}`;
+
+  const openTag =
+    preserveSpace ||
+    formattedAttrs.length <= 1 ||
+    indent.length + singleLineOpen.length <= profile.maxLineWidth
+      ? singleLineOpen
+      : `<${el.name}\n${formattedAttrs
+          .map((a) => `${" ".repeat((depth + 1) * profile.indentSize)}${a}`)
+          .join("\n")}${closeSuffix}`;
+
+  const prefix = inheritedPreserve ? "" : indent;
+  const suffix = inheritedPreserve ? "" : "\n";
+
+  if (isEmpty) {
+    if (profile.selfCloseEmpty) {
+      return `${prefix}${openTag}${suffix}`;
+    }
+    const openOnly = openTag.slice(0, -1) + ">";
+    return `${prefix}${openOnly}</${el.name}>${suffix}`;
+  }
+
+  if (isRawText || preserveSpace) {
+    const rawBody = el.children
+      .map((child) => {
+        if (child.kind === "text") return child.text;
+        if (child.kind === "cdata") return `<![CDATA[${child.text}]]>`;
+        if (child.kind === "comment") return `<!--${child.text}-->`;
+        if (child.kind === "element") {
+          return serializeElement(child, profile, cli, depth + 1, true);
+        }
+        return "";
+      })
+      .join("");
+    return `${prefix}${openTag}${rawBody}</${el.name}>${suffix}`;
+  }
+
+  const nonWhitespaceChildren = el.children.filter(
+    (c) => !(c.kind === "text" && c.text.trim() === ""),
+  );
+
+  if (
+    nonWhitespaceChildren.length === 1 &&
+    nonWhitespaceChildren[0].kind === "text" &&
+    !nonWhitespaceChildren[0].text.includes("\n")
+  ) {
+    const text = nonWhitespaceChildren[0].text.trim();
+    return `${prefix}${openTag}${text}</${el.name}>${suffix}`;
+  }
+
+  const childLines = nonWhitespaceChildren
+    .map((child) => serializeNode(child, profile, cli, depth + 1, false))
+    .join("");
+
+  return `${prefix}${openTag}\n${childLines}${indent}</${el.name}>\n`;
+}
+
+function serializeNode(
+  node: DomNode,
+  profile: FormatProfile,
+  cli: CliOptions,
+  depth: number,
+  inheritedPreserve: boolean,
+): string {
+  const indent = " ".repeat(depth * profile.indentSize);
+  switch (node.kind) {
+    case "declaration":
+      return `${node.raw}\n`;
+    case "pi":
+      return `${indent}<?${node.target}${node.body ? ` ${node.body}` : ""}?>\n`;
+    case "comment":
+      return `${indent}<!--${node.text}-->\n`;
+    case "cdata":
+      return `${indent}<![CDATA[${node.text}]]>\n`;
+    case "text": {
+      const trimmed = node.text.trim();
+      return trimmed ? `${indent}${trimmed}\n` : "";
+    }
+    case "element":
+      return serializeElement(node, profile, cli, depth, inheritedPreserve);
+  }
+}
+
+export function formatXmlDom(input: string, cli: CliOptions): string {
+  const doc = parseXmlDom(input);
+  const profileName = detectProfile(doc, cli.profile);
+  const base = PROFILES[profileName];
+  const profile: FormatProfile = {
+    ...base,
+    indentSize: cli.indentSize ?? base.indentSize,
+    maxLineWidth: cli.maxLineWidth ?? base.maxLineWidth,
+  };
+
+  const out = doc.children
+    .map((node) => serializeNode(node, profile, cli, 0, false))
+    .join("");
+
+  return out.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+}
+
+function parseArgs(argv: string[]): CliOptions {
+  const opts: CliOptions = { files: [], check: false, write: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "-h" || arg === "--help") printUsage(0);
+    else if (arg === "--check") opts.check = true;
+    else if (arg === "--write" || arg === "-w") opts.write = true;
+    else if (arg === "--profile") {
+      const val = argv[++i] as ProfileName;
+      if (val !== "xml" && val !== "svg") {
+        console.error(`Unknown profile: ${val}`);
+        printUsage(2);
+      }
+      opts.profile = val;
+    } else if (arg === "--precision") opts.precision = Number(argv[++i]);
+    else if (arg === "--max-width") opts.maxLineWidth = Number(argv[++i]);
+    else if (arg === "--indent") opts.indentSize = Number(argv[++i]);
+    else if (arg.startsWith("-")) {
+      console.error(`Unknown option: ${arg}`);
+      printUsage(2);
+    } else {
+      opts.files.push(arg);
+    }
+  }
+  return opts;
+}
+
+async function main() {
+  const opts = parseArgs(Bun.argv.slice(2));
+  let dirty = false;
+
+  if (opts.files.length === 0) {
+    const input = await new Response(Bun.stdin.stream()).text();
+    const formatted = formatXmlDom(input, opts);
+    if (opts.check) {
+      if (formatted !== input) process.exit(1);
+    } else {
+      await Bun.write(Bun.stdout, formatted);
+    }
+    return;
+  }
+
+  for (const file of opts.files) {
+    const original = await Bun.file(file).text();
+    const formatted = formatXmlDom(original, opts);
+    if (opts.check) {
+      if (formatted !== original) {
+        console.error(`Needs formatting: ${file}`);
+        dirty = true;
+      }
+    } else if (opts.write) {
+      if (formatted !== original) await Bun.write(file, formatted);
+    } else {
+      await Bun.write(Bun.stdout, formatted);
+    }
+  }
+
+  if (dirty) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(2);
+});
