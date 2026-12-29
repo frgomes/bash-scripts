@@ -76,7 +76,7 @@ function __mise_install_user_global_applications {
   ## NOTE: Installation scripts elsewhere dependent on the Java ecosystem must make sure that `java` and `coursier` are installed globally.
   ## NOTE: $ [[ $(command -v java) ]] || mise use -g java@lts
   ## NOTE: $ [[ $(command -v cs) ]] || mise use -g coursier@latest
-  for core in rust@stable bun@latest node@lts uv@latest python@3.15 ;do
+  for core in rust@stable bun@latest node@lts uv@latest python@3.14 ;do
     "${XDG_DATA_HOME}/../bin/mise" use -g ${core}
   done
 
